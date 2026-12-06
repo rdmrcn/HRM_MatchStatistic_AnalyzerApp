@@ -4,6 +4,9 @@ const I18N = {
   tr: {
     brandName: 'Bet Analytics',
     brandSub: 'Maç istihbaratı',
+    brandMarkOpen: 'Logoyu büyüt',
+    brandMarkClose: 'Kapat',
+    brandMarkTitle: 'Bet Analytics',
     navMatches: 'Maçlar',
     navCart: 'Sepet / Kombin',
     navProfile: 'Profil',
@@ -115,6 +118,9 @@ const I18N = {
   en: {
     brandName: 'Bet Analytics',
     brandSub: 'Match intelligence',
+    brandMarkOpen: 'Enlarge logo',
+    brandMarkClose: 'Close',
+    brandMarkTitle: 'Bet Analytics',
     navMatches: 'Matches',
     navCart: 'Cart / Combo',
     navProfile: 'Profile',
@@ -263,8 +269,43 @@ function applyStaticI18n() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
     el.placeholder = tr(el.getAttribute('data-i18n-placeholder'));
   });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    el.setAttribute('aria-label', tr(el.getAttribute('data-i18n-aria')));
+  });
   document.getElementById('lang-en').classList.toggle('active', state.locale === 'en');
   document.getElementById('lang-tr').classList.toggle('active', state.locale === 'tr');
+}
+
+function openBrandLightbox() {
+  const box = document.getElementById('brand-lightbox');
+  if (!box || !box.hasAttribute('hidden')) return;
+  box.removeAttribute('hidden');
+  box.setAttribute('aria-hidden', 'false');
+  document.getElementById('brand-lightbox-close')?.focus();
+}
+
+function closeBrandLightbox() {
+  const box = document.getElementById('brand-lightbox');
+  if (!box || box.hasAttribute('hidden')) return;
+  box.setAttribute('hidden', '');
+  box.setAttribute('aria-hidden', 'true');
+  document.getElementById('brand-mark-btn')?.focus();
+}
+
+function bindBrandLightbox() {
+  const openBtn = document.getElementById('brand-mark-btn');
+  const box = document.getElementById('brand-lightbox');
+  const closeBtn = document.getElementById('brand-lightbox-close');
+  if (!openBtn || !box || !closeBtn) return;
+
+  openBtn.addEventListener('click', () => openBrandLightbox());
+  closeBtn.addEventListener('click', () => closeBrandLightbox());
+  box.querySelectorAll('[data-brand-lightbox-dismiss]').forEach((el) => {
+    el.addEventListener('click', () => closeBrandLightbox());
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeBrandLightbox();
+  });
 }
 
 async function init() {
@@ -273,6 +314,7 @@ async function init() {
   bindSetup();
   bindProfile();
   bindFlow();
+  bindBrandLightbox();
   await refreshMeta();
   applyStaticI18n();
   renderCapabilities();

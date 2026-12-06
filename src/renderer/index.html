@@ -15,7 +15,9 @@
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
-        <img class="brand-mark" src="assets/brand-mark.png" width="40" height="40" alt="Bet Analytics" />
+        <button type="button" class="brand-mark-btn" id="brand-mark-btn" data-i18n-aria="brandMarkOpen" aria-label="Logoyu büyüt">
+          <img class="brand-mark" src="assets/brand-mark.png" width="40" height="40" alt="" />
+        </button>
         <div>
           <div class="brand-name" data-i18n="brandName">Bet Analytics</div>
           <div class="brand-sub" data-i18n="brandSub">Maç istihbaratı</div>
@@ -193,6 +195,18 @@
       </section>
     </main>
   </div>
+
+  <div id="brand-lightbox" class="brand-lightbox" hidden aria-hidden="true">
+    <div class="brand-lightbox-backdrop" data-brand-lightbox-dismiss></div>
+    <div class="brand-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="brand-lightbox-title">
+      <div class="brand-lightbox-bar">
+        <span id="brand-lightbox-title" class="brand-lightbox-title" data-i18n="brandMarkTitle">Bet Analytics</span>
+        <button type="button" class="brand-lightbox-close" id="brand-lightbox-close" data-i18n-aria="brandMarkClose" aria-label="Kapat">×</button>
+      </div>
+      <img class="brand-lightbox-img" src="assets/brand-mark.png" alt="" />
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
