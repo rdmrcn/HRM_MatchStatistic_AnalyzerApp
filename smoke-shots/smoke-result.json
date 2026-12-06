@@ -1,0 +1,55 @@
+{
+  "nav": {
+    "steps": [
+      "sport",
+      "country",
+      "league"
+    ],
+    "matchStatus": "2 unfinished match(es) · source openligadb",
+    "matchCount": 2
+  },
+  "matches": {
+    "ok": true,
+    "matches": [
+      {
+        "id": "83262",
+        "leagueId": "bl1",
+        "leagueName": "1. Bundesliga",
+        "sport": "football",
+        "home": "FC Schalke 04",
+        "away": "Borussia Dortmund",
+        "homeId": 9,
+        "awayId": 7,
+        "kickoff": "2026-12-06T14:30:00Z",
+        "finished": false,
+        "score": null,
+        "provider": "openligadb",
+        "rawHint": {
+          "group": "12. Spieltag",
+          "location": "Veltins Arena"
+        }
+      },
+      {
+        "id": "83263",
+        "leagueId": "bl1",
+        "leagueName": "1. Bundesliga",
+        "sport": "football",
+        "home": "SV 07 Elversberg",
+        "away": "VfB Stuttgart",
+        "homeId": 198,
+        "awayId": 16,
+        "kickoff": "2026-12-06T16:30:00Z",
+        "finished": false,
+        "score": null,
+        "provider": "openligadb",
+        "rawHint": {
+          "group": "12. Spieltag",
+          "location": "Ursapharm-Arena an der Kaiserlinde"
+        }
+      }
+    ],
+    "source": "openligadb-cache",
+    "season": 2026,
+    "day": "2026-12-06"
+  }
+}

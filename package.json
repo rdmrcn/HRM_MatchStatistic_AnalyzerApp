@@ -28,7 +28,8 @@
           "arch": ["x64"]
         }
       ],
-      "artifactName": "BetAnalytics-Setup-${version}.${ext}"
+      "artifactName": "BetAnalytics-Setup-${version}.${ext}",
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": true,
