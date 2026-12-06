@@ -34,6 +34,7 @@
         <button class="nav-btn active" data-view="flow"><span data-i18n="navMatches">Maçlar</span></button>
         <button class="nav-btn" data-view="coupon"><span data-i18n="navCart">Sepet / Kombin</span> <span id="coupon-count" class="badge">0</span></button>
         <button class="nav-btn" data-view="profile"><span data-i18n="navProfile">Profil</span></button>
+        <button class="nav-btn" data-view="history"><span data-i18n="navHistory">Geçmiş</span> <span id="history-count" class="badge">0</span></button>
         <button class="nav-btn" data-view="setup"><span data-i18n="navSetup">Kurulum</span></button>
       </nav>
 
@@ -120,12 +121,41 @@
       <section id="view-coupon" class="view">
         <div class="row-between">
           <p class="lede" data-i18n="cartLede">Seçimleri bir kombinde birleştirin.</p>
-          <button class="btn ghost danger" id="btn-clear-coupon" data-i18n="clearCart">Temizle</button>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-play-coupon" data-i18n="playWillPlay">Oynayacağım</button>
+            <button class="btn ghost danger" id="btn-clear-coupon" data-i18n="clearCart">Temizle</button>
+          </div>
         </div>
         <p id="cart-autoclear-note" class="tiny scoreboard-note" data-i18n="cartAutoClearNote"></p>
         <div id="cart-cleared-banner" class="lock-banner hidden"></div>
+        <div id="play-panel" class="play-panel hidden">
+          <h3 data-i18n="playTitle">Kombini oyna</h3>
+          <p class="tiny muted" data-i18n="playLede">Yalnızca başlamamış bacaklar kayda alınır. Sepet kickoff’a kadar kalır.</p>
+          <label><span data-i18n="playStake">Miktar (TRY)</span>
+            <input id="play-stake" type="text" inputmode="decimal" placeholder="100" />
+          </label>
+          <div id="play-payout" class="play-payout"></div>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-confirm-play" data-i18n="playConfirm">Onayla ve Geçmiş’e yaz</button>
+            <button class="btn ghost" id="btn-cancel-play" data-i18n="playCancel">Vazgeç</button>
+          </div>
+          <p id="play-msg" class="status-line"></p>
+        </div>
         <div id="coupon-list" class="bet-list"></div>
         <div id="coupon-summary" class="coupon-summary hidden"></div>
+      </section>
+
+      <section id="view-history" class="view">
+        <div class="row-between">
+          <p class="lede" data-i18n="historyLede">Oynanan kombinler, sonuçlar ve risk düzeyine göre güvenilirlik.</p>
+          <div class="btn-row">
+            <button class="btn ghost" id="btn-history-settle" data-i18n="historyRefreshSettle">Sonuçları yenile</button>
+            <button class="btn primary" id="btn-history-play" data-i18n="playWillPlay">Oynayacağım</button>
+          </div>
+        </div>
+        <p class="tiny scoreboard-note" data-i18n="historyDisclaimer"></p>
+        <div id="history-trust" class="trust-panel"></div>
+        <div id="history-list" class="history-list"></div>
       </section>
 
       <section id="view-profile" class="view">

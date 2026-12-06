@@ -9,6 +9,7 @@ const store = new Store({
     profile: { displayName: 'Reha', homeCountry: 'Turkey' },
     apiKeys: { highlightly: '', oddsApi: '', pandascore: '' },
     coupon: [],
+    history: [],
     locale: 'tr',
     cacheMeta: {}
   }

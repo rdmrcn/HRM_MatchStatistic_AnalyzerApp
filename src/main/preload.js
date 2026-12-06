@@ -18,6 +18,11 @@ contextBridge.exposeInMainWorld('api', {
   removeFromCoupon: (id) => ipcRenderer.invoke('coupon:remove', id),
   clearCoupon: () => ipcRenderer.invoke('coupon:clear'),
   pruneCoupon: () => ipcRenderer.invoke('coupon:prune'),
+  listHistory: () => ipcRenderer.invoke('history:list'),
+  previewPlay: () => ipcRenderer.invoke('history:preview'),
+  playHistory: (payload) => ipcRenderer.invoke('history:play', payload),
+  settleHistory: () => ipcRenderer.invoke('history:settle'),
+  manualSettleHistory: (payload) => ipcRenderer.invoke('history:manualSettle', payload),
   unlockProbe: (leagueId) => ipcRenderer.invoke('unlock:probe', leagueId),
   openExternal: (url) => ipcRenderer.invoke('shell:open', url)
 });

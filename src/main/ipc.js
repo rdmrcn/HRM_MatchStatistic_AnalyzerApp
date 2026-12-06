@@ -3,6 +3,14 @@ const { getCatalog, highlightlyUnlockProbeShape } = require('../data/catalog');
 const { getTodayMatches, matchHasStarted } = require('../services/matches');
 const { analyzeMatch } = require('../services/analysis');
 const { testHighlightly, testOddsApi, testPandascore } = require('../services/providers');
+const {
+  createHistoryEntry,
+  settleAll,
+  manualSettleEntry,
+  computeTrustStats,
+  playableLegs,
+  comboOdds
+} = require('../services/history');
 
 function maskKey(key) {
   if (!key) return '';
@@ -141,6 +149,65 @@ function registerIpc(ipcMain, store) {
   ipcMain.handle('coupon:prune', () => {
     const result = pruneCouponIfStarted(store);
     return { legs: result.coupon, cleared: result.cleared, reason: result.reason };
+  });
+
+  ipcMain.handle('history:list', async () => {
+    const keys = store.get('apiKeys') || {};
+    const current = store.get('history') || [];
+    const { history, changed } = await settleAll(current, keys);
+    if (changed) store.set('history', history);
+    return {
+      entries: history,
+      stats: computeTrustStats(history),
+      changed
+    };
+  });
+
+  ipcMain.handle('history:preview', () => {
+    pruneCouponIfStarted(store);
+    const coupon = store.get('coupon') || [];
+    const legs = playableLegs(coupon);
+    const odds = comboOdds(legs);
+    return { legs, totalOdds: odds, count: legs.length };
+  });
+
+  ipcMain.handle('history:play', (_e, payload = {}) => {
+    pruneCouponIfStarted(store);
+    const coupon = store.get('coupon') || [];
+    const result = createHistoryEntry({
+      legs: coupon,
+      stake: payload.stake,
+      riskLevel: payload.riskLevel
+    });
+    if (!result.ok) return result;
+    const history = store.get('history') || [];
+    history.unshift(result.entry);
+    store.set('history', history);
+    return {
+      ok: true,
+      entry: result.entry,
+      entries: history,
+      stats: computeTrustStats(history)
+    };
+  });
+
+  ipcMain.handle('history:settle', async () => {
+    const keys = store.get('apiKeys') || {};
+    const current = store.get('history') || [];
+    const { history, changed } = await settleAll(current, keys);
+    if (changed) store.set('history', history);
+    return { entries: history, stats: computeTrustStats(history), changed };
+  });
+
+  ipcMain.handle('history:manualSettle', (_e, payload = {}) => {
+    const history = store.get('history') || [];
+    const idx = history.findIndex((e) => e.id === payload.id);
+    if (idx < 0) return { ok: false, error: 'not_found' };
+    const result = manualSettleEntry(history[idx], payload.outcome, payload.note);
+    if (!result.ok) return result;
+    history[idx] = result.entry;
+    store.set('history', history);
+    return { ok: true, entry: result.entry, entries: history, stats: computeTrustStats(history) };
   });
 
   ipcMain.handle('unlock:probe', (_e, leagueId) => highlightlyUnlockProbeShape(leagueId || 'eng-pl'));

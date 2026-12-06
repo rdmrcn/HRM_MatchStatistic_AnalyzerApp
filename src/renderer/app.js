@@ -10,16 +10,64 @@ const I18N = {
     navMatches: 'Maçlar',
     navCart: 'Sepet / Kombin',
     navProfile: 'Profil',
+    navHistory: 'Geçmiş',
     navSetup: 'Kurulum',
     sidebarDisclaimer: 'Tahmini olasılıklar. Kumar tavsiyesi değildir.',
     viewFlowTitle: 'Maçlar',
     viewFlowSub: 'Spor → ülke → lig → bugünkü maçlar',
     viewCartTitle: 'Sepet / Kombin',
     viewCartSub: 'Başlamamış maçlardan seçilen bahisler',
+    viewHistoryTitle: 'Geçmiş',
+    viewHistorySub: 'Oynanan kombinler ve güvenilirlik',
     viewProfileTitle: 'Profil',
     viewProfileSub: 'Bu bilgisayardaki yerel kullanıcı alanı',
     viewSetupTitle: 'Kurulum',
     viewSetupSub: 'API anahtarları ve veri kaynakları',
+    playWillPlay: 'Oynayacağım',
+    playTitle: 'Kombini oyna',
+    playLede: 'Yalnızca başlamamış bacaklar kayda alınır. Sepet kickoff’a kadar kalır.',
+    playStake: 'Miktar (TRY)',
+    playConfirm: 'Onayla ve Geçmiş’e yaz',
+    playCancel: 'Vazgeç',
+    playOddsLine: 'Tahmini kombin oranı ≈ {odds}',
+    playReturnLine: 'Kazanırsa toplam dönüş: {payout} TRY',
+    playProfitLine: 'Kâr (stake hariç): {profit} TRY',
+    playStakeReturnNote: 'Toplam dönüş = stake + kâr. Stake bakiyeye geri döner varsayımıyla kâr ayrı gösterilir.',
+    playNeedLegs: 'Oynanacak başlamamış bacak yok.',
+    playNeedStake: 'Geçerli bir TRY miktarı girin.',
+    playSaved: 'Geçmiş kaydı oluşturuldu (açık / bekleyen).',
+    playError: 'Kayıt oluşturulamadı.',
+    historyLede: 'Oynanan kombinler, sonuçlar ve risk düzeyine göre güvenilirlik.',
+    historyDisclaimer:
+      'Orta (Moderate) için 7/10 bir performans hedefidir — uygulama bunu garanti etmez. Olasılıklar tahmindir.',
+    historyRefreshSettle: 'Sonuçları yenile',
+    historyEmpty: 'Henüz oynanan kombin yok. Sepet’ten Oynayacağım ile ekleyin.',
+    historyOverall: 'Genel',
+    historyWL: 'G–M: {w}–{l}',
+    historyHitRate: 'İsabet: {rate}',
+    historySample: 'Örneklem: {n}',
+    historyByRisk: 'Risike göre',
+    historyModerateTitle: 'Orta (Moderate) güven hedefi',
+    historyModerateTarget: 'Hedef: en az 7/10 isabet (performans ölçütü, garanti değil)',
+    historyModerateCurrent: 'Şu an: {rate} ({w}/{n})',
+    historyModerateThin: 'Örneklem küçük — 1 kazanmak “%100 güvenilir” demek değildir.',
+    historyModerateEmpty: 'Bu seviyede henüz sonuçlanmış bahis yok.',
+    historyStatusOpen: 'Açık',
+    historyStatusPending: 'Beklemede',
+    historyStatusWon: 'Kazandı',
+    historyStatusLost: 'Kaybetti',
+    historyStake: 'Stake {n} TRY',
+    historyPayout: 'Potansiyel dönüş {n} TRY',
+    historyProfit: 'Potansiyel kâr {n} TRY',
+    historyOdds: 'Oran {n}',
+    historyRisk: 'Risk: {n}',
+    historyLostLegs: 'Kaybeden bacaklar',
+    historyManual: 'Elle sonuçlandır',
+    historyManualWon: 'Kazandı',
+    historyManualLost: 'Kaybetti',
+    historyManualNote: 'Not (isteğe bağlı)',
+    historySettledAt: 'Sonuç: {n}',
+    historyFinalScore: 'Skor {n}',
     stepSport: '1 Spor',
     stepCountry: '2 Ülke',
     stepLeague: '3 Lig',
@@ -124,16 +172,64 @@ const I18N = {
     navMatches: 'Matches',
     navCart: 'Cart / Combo',
     navProfile: 'Profile',
+    navHistory: 'History',
     navSetup: 'Setup',
     sidebarDisclaimer: 'Estimated probabilities only. Not gambling advice.',
     viewFlowTitle: 'Matches',
     viewFlowSub: 'Sport → country → league → today’s fixtures',
     viewCartTitle: 'Cart / Combo',
     viewCartSub: 'Suggested bets from matches that have not started',
+    viewHistoryTitle: 'History',
+    viewHistorySub: 'Played combos and trustability',
     viewProfileTitle: 'Profile',
     viewProfileSub: 'Local user area on this PC',
     viewSetupTitle: 'Setup',
     viewSetupSub: 'API keys & data sources',
+    playWillPlay: 'I will play',
+    playTitle: 'Play this combo',
+    playLede: 'Only legs whose matches have not started are recorded. Cart stays until kickoff auto-clear.',
+    playStake: 'Stake (TRY)',
+    playConfirm: 'Confirm & save to History',
+    playCancel: 'Cancel',
+    playOddsLine: 'Estimated combo odds ≈ {odds}',
+    playReturnLine: 'If win, total return: {payout} TRY',
+    playProfitLine: 'Profit (excluding stake): {profit} TRY',
+    playStakeReturnNote: 'Total return = stake + profit. Profit is shown separately from stake return.',
+    playNeedLegs: 'No unstarted legs available to play.',
+    playNeedStake: 'Enter a valid TRY stake.',
+    playSaved: 'History entry created (open / pending).',
+    playError: 'Could not create history entry.',
+    historyLede: 'Played combos, results, and trustability by risk level.',
+    historyDisclaimer:
+      'For Moderate risk, 7/10 is a performance target — the app does not guarantee it. Probabilities are estimates.',
+    historyRefreshSettle: 'Refresh results',
+    historyEmpty: 'No played combos yet. Use I will play from Cart.',
+    historyOverall: 'Overall',
+    historyWL: 'W–L: {w}–{l}',
+    historyHitRate: 'Hit rate: {rate}',
+    historySample: 'Sample: {n}',
+    historyByRisk: 'By risk',
+    historyModerateTitle: 'Moderate trust target',
+    historyModerateTarget: 'Target: at least 7/10 hits (performance yardstick, not a guarantee)',
+    historyModerateCurrent: 'Now: {rate} ({w}/{n})',
+    historyModerateThin: 'Small sample — one win is not “100% trusted”.',
+    historyModerateEmpty: 'No settled bets at this level yet.',
+    historyStatusOpen: 'Open',
+    historyStatusPending: 'Pending',
+    historyStatusWon: 'Won',
+    historyStatusLost: 'Lost',
+    historyStake: 'Stake {n} TRY',
+    historyPayout: 'Potential return {n} TRY',
+    historyProfit: 'Potential profit {n} TRY',
+    historyOdds: 'Odds {n}',
+    historyRisk: 'Risk: {n}',
+    historyLostLegs: 'Lost legs',
+    historyManual: 'Manual settle',
+    historyManualWon: 'Won',
+    historyManualLost: 'Lost',
+    historyManualNote: 'Note (optional)',
+    historySettledAt: 'Settled: {n}',
+    historyFinalScore: 'Score {n}',
     stepSport: '1 Sport',
     stepCountry: '2 Country',
     stepLeague: '3 League',
@@ -244,6 +340,10 @@ const state = {
   riskLevel: 1,
   analysis: null,
   coupon: [],
+  history: [],
+  historyStats: null,
+  playPreview: null,
+  playPanelOpen: false,
   panel: 'sport',
   currentView: 'flow',
   cartClearedBanner: false
@@ -314,6 +414,8 @@ async function init() {
   bindSetup();
   bindProfile();
   bindFlow();
+  bindHistory();
+  bindPlay();
   bindBrandLightbox();
   await refreshMeta();
   applyStaticI18n();
@@ -321,10 +423,15 @@ async function init() {
   renderProfileChip();
   renderSportGrid();
   await refreshCoupon();
+  await refreshHistory(false);
   showView('flow');
   setInterval(() => {
     pruneCartQuiet();
+    settleHistoryQuiet();
   }, 30000);
+  window.addEventListener('focus', () => {
+    settleHistoryQuiet();
+  });
 }
 
 async function refreshMeta() {
@@ -372,6 +479,7 @@ function bindLang() {
       }
       showView(state.currentView);
       if (state.currentView === 'coupon') renderCoupon();
+      if (state.currentView === 'history') renderHistory();
       if (state.currentView === 'setup') fillSetupForm();
       if (state.currentView === 'profile') fillProfileForm();
     });
@@ -396,6 +504,7 @@ function showView(name) {
   const titles = {
     flow: [tr('viewFlowTitle'), tr('viewFlowSub')],
     coupon: [tr('viewCartTitle'), tr('viewCartSub')],
+    history: [tr('viewHistoryTitle'), tr('viewHistorySub')],
     profile: [tr('viewProfileTitle'), tr('viewProfileSub')],
     setup: [tr('viewSetupTitle'), tr('viewSetupSub')]
   };
@@ -405,6 +514,9 @@ function showView(name) {
   if (name === 'setup') fillSetupForm();
   if (name === 'profile') fillProfileForm();
   if (name === 'coupon') renderCoupon();
+  if (name === 'history') {
+    refreshHistory(true).then(() => renderHistory());
+  }
 }
 
 function renderCapabilities() {
@@ -749,6 +861,13 @@ function renderBets(suggestions) {
         started: state.selectedMatch.started,
         finished: state.selectedMatch.finished,
         notStarted: state.selectedMatch.notStarted,
+        home: state.selectedMatch.home,
+        away: state.selectedMatch.away,
+        leagueId: state.selectedMatch.leagueId || state.league?.id || null,
+        leagueName: state.selectedMatch.leagueName || state.league?.name || null,
+        sport: state.selectedMatch.sport || state.sport?.id || null,
+        provider: state.selectedMatch.provider || null,
+        riskLevel: state.riskLevel,
         cartOdds: s.cartOdds != null ? s.cartOdds : s.oddsDisplay != null ? s.oddsDisplay : s.modelFairOdds
       };
       const res = await api.addToCoupon(payload);
@@ -782,10 +901,311 @@ async function refreshCoupon() {
   document.getElementById('coupon-count').textContent = String(state.coupon.length);
 }
 
+function parseStakeInput(raw) {
+  const n = Number(String(raw || '').replace(',', '.').trim());
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.round(n * 100) / 100;
+}
+
+function riskLabel(level) {
+  switch (Number(level)) {
+    case 1:
+      return tr('riskSafe');
+    case 2:
+      return tr('riskModerate');
+    case 3:
+      return tr('riskBold');
+    case 4:
+      return tr('riskLongshot');
+    default:
+      return '—';
+  }
+}
+
+function statusLabel(status) {
+  switch (status) {
+    case 'won':
+      return tr('historyStatusWon');
+    case 'lost':
+      return tr('historyStatusLost');
+    case 'pending':
+      return tr('historyStatusPending');
+    default:
+      return tr('historyStatusOpen');
+  }
+}
+
+function formatPct(rate) {
+  if (rate == null || Number.isNaN(rate)) return '—';
+  return `${Math.round(rate * 1000) / 10}%`;
+}
+
+function updatePlayPayout() {
+  const el = document.getElementById('play-payout');
+  if (!el) return;
+  const preview = state.playPreview;
+  const stake = parseStakeInput(document.getElementById('play-stake')?.value);
+  if (!preview || !preview.count) {
+    el.innerHTML = escapeHtml(tr('playNeedLegs'));
+    return;
+  }
+  const odds = preview.totalOdds > 0 ? preview.totalOdds : 0;
+  const oddsTxt = odds > 0 ? String(Math.round(odds * 1000) / 1000) : '—';
+  let html = `${escapeHtml(tr('playOddsLine', { odds: oddsTxt }))}<br/>`;
+  html += `<span class="tiny">${preview.count} ${state.locale === 'tr' ? 'bacak' : 'legs'}</span><br/>`;
+  if (stake != null && odds > 0) {
+    const payout = Math.round(stake * odds * 100) / 100;
+    const profit = Math.round((payout - stake) * 100) / 100;
+    html += `${escapeHtml(tr('playReturnLine', { payout }))}<br/>`;
+    html += `${escapeHtml(tr('playProfitLine', { profit }))}<br/>`;
+    html += `<span class="tiny">${escapeHtml(tr('playStakeReturnNote'))}</span>`;
+  } else {
+    html += `<span class="tiny">${escapeHtml(tr('playNeedStake'))}</span>`;
+  }
+  el.innerHTML = html;
+}
+
+async function openPlayPanel() {
+  const preview = await api.previewPlay();
+  state.playPreview = preview;
+  state.playPanelOpen = true;
+  const panel = document.getElementById('play-panel');
+  panel.classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+  document.querySelector('.nav-btn[data-view="coupon"]').classList.add('active');
+  showView('coupon');
+  const stakeInput = document.getElementById('play-stake');
+  if (!stakeInput.value) stakeInput.value = '100';
+  document.getElementById('play-msg').textContent = '';
+  updatePlayPayout();
+  stakeInput.focus();
+}
+
+function closePlayPanel() {
+  state.playPanelOpen = false;
+  document.getElementById('play-panel')?.classList.add('hidden');
+}
+
+function bindPlay() {
+  document.getElementById('btn-play-coupon')?.addEventListener('click', () => openPlayPanel());
+  document.getElementById('btn-history-play')?.addEventListener('click', () => openPlayPanel());
+  document.getElementById('btn-cancel-play')?.addEventListener('click', () => closePlayPanel());
+  document.getElementById('play-stake')?.addEventListener('input', () => updatePlayPayout());
+  document.getElementById('btn-confirm-play')?.addEventListener('click', async () => {
+    const msg = document.getElementById('play-msg');
+    const stake = parseStakeInput(document.getElementById('play-stake')?.value);
+    if (stake == null) {
+      msg.textContent = tr('playNeedStake');
+      msg.className = 'status-line err';
+      return;
+    }
+    const res = await api.playHistory({ stake });
+    if (!res.ok) {
+      msg.textContent =
+        res.error === 'no_playable_legs'
+          ? tr('playNeedLegs')
+          : res.error === 'invalid_stake'
+            ? tr('playNeedStake')
+            : tr('playError');
+      msg.className = 'status-line err';
+      return;
+    }
+    state.history = res.entries || [];
+    state.historyStats = res.stats || null;
+    document.getElementById('history-count').textContent = String(
+      (state.history || []).filter((e) => e.status === 'open' || e.status === 'pending').length
+    );
+    msg.textContent = tr('playSaved');
+    msg.className = 'status-line ok';
+    // Prefer keep cart until kickoff auto-clear
+    closePlayPanel();
+  });
+}
+
+async function refreshHistory(doSettle) {
+  const res = doSettle ? await api.settleHistory() : await api.listHistory();
+  state.history = res.entries || [];
+  state.historyStats = res.stats || null;
+  const openN = (state.history || []).filter((e) => e.status === 'open' || e.status === 'pending').length;
+  document.getElementById('history-count').textContent = String(openN);
+  return res;
+}
+
+async function settleHistoryQuiet() {
+  try {
+    const res = await api.settleHistory();
+    state.history = res.entries || [];
+    state.historyStats = res.stats || null;
+    const openN = (state.history || []).filter((e) => e.status === 'open' || e.status === 'pending').length;
+    document.getElementById('history-count').textContent = String(openN);
+    if (state.currentView === 'history' && res.changed) renderHistory();
+  } catch (_) {
+    /* ignore background settle errors */
+  }
+}
+
+function bindHistory() {
+  document.getElementById('btn-history-settle')?.addEventListener('click', async () => {
+    await refreshHistory(true);
+    renderHistory();
+  });
+}
+
+function renderHistory() {
+  renderTrustPanel();
+  const list = document.getElementById('history-list');
+  list.innerHTML = '';
+  if (!state.history.length) {
+    list.innerHTML = `<div class="empty">${escapeHtml(tr('historyEmpty'))}</div>`;
+    return;
+  }
+  for (const entry of state.history) {
+    const card = document.createElement('div');
+    card.className = 'history-entry';
+    const when = formatKickoff(entry.createdAt);
+    const risk = entry.riskLevel ? riskLabel(entry.riskLevel) : '—';
+    const lost = (entry.legs || []).filter((l) => l.resultStatus === 'lost');
+    card.innerHTML = `
+      <div class="history-entry-head">
+        <div>
+          <strong>${escapeHtml(when)}</strong>
+          <span class="tiny muted"> · ${escapeHtml(tr('historyRisk', { n: risk }))}</span>
+        </div>
+        <span class="history-status ${escapeHtml(entry.status)}">${escapeHtml(statusLabel(entry.status))}</span>
+      </div>
+      <div class="history-entry-meta">
+        ${escapeHtml(tr('historyStake', { n: entry.stake }))} ·
+        ${escapeHtml(tr('historyOdds', { n: entry.totalOdds }))} ·
+        ${escapeHtml(tr('historyPayout', { n: entry.potentialPayout }))} ·
+        ${escapeHtml(tr('historyProfit', { n: entry.potentialProfit }))}
+        ${entry.settledAt ? `<br/>${escapeHtml(tr('historySettledAt', { n: formatKickoff(entry.settledAt) }))}` : ''}
+        ${entry.settleNote ? `<br/><span class="tiny">${escapeHtml(entry.settleNote)}</span>` : ''}
+        ${
+          entry.status === 'lost' && lost.length
+            ? `<br/>${escapeHtml(tr('historyLostLegs'))}: ${escapeHtml(lost.map((l) => l.selection).join(', '))}`
+            : ''
+        }
+      </div>
+      <div class="history-legs"></div>
+      <div class="history-actions"></div>
+    `;
+    const legsEl = card.querySelector('.history-legs');
+    for (const leg of entry.legs || []) {
+      const row = document.createElement('div');
+      row.className = 'history-leg';
+      const score =
+        leg.finalScore != null ? tr('historyFinalScore', { n: leg.finalScore }) : '';
+      row.innerHTML = `
+        <div class="leg-main">
+          <div class="leg-sel">${escapeHtml(leg.matchLabel || '')}</div>
+          <div class="leg-meta">${escapeHtml(leg.market)} — ${escapeHtml(leg.selection)} · @${escapeHtml(
+            String(leg.cartOdds ?? '—')
+          )}${score ? ` · ${escapeHtml(score)}` : ''}${
+            leg.resultText ? ` · ${escapeHtml(leg.resultText)}` : ''
+          }</div>
+        </div>
+        <span class="leg-pill ${escapeHtml(leg.resultStatus || 'pending')}">${escapeHtml(
+          statusLabel(leg.resultStatus === 'unknown' ? 'pending' : leg.resultStatus || 'open')
+        )}</span>
+      `;
+      legsEl.appendChild(row);
+    }
+    const actions = card.querySelector('.history-actions');
+    if (entry.status === 'open' || entry.status === 'pending') {
+      const note = document.createElement('input');
+      note.type = 'text';
+      note.placeholder = tr('historyManualNote');
+      const wonBtn = document.createElement('button');
+      wonBtn.className = 'btn primary';
+      wonBtn.textContent = `${tr('historyManual')}: ${tr('historyManualWon')}`;
+      const lostBtn = document.createElement('button');
+      lostBtn.className = 'btn ghost danger';
+      lostBtn.textContent = `${tr('historyManual')}: ${tr('historyManualLost')}`;
+      wonBtn.addEventListener('click', async () => {
+        const res = await api.manualSettleHistory({ id: entry.id, outcome: 'won', note: note.value });
+        if (res.ok) {
+          state.history = res.entries;
+          state.historyStats = res.stats;
+          renderHistory();
+        }
+      });
+      lostBtn.addEventListener('click', async () => {
+        const res = await api.manualSettleHistory({ id: entry.id, outcome: 'lost', note: note.value });
+        if (res.ok) {
+          state.history = res.entries;
+          state.historyStats = res.stats;
+          renderHistory();
+        }
+      });
+      actions.appendChild(note);
+      actions.appendChild(wonBtn);
+      actions.appendChild(lostBtn);
+    }
+    list.appendChild(card);
+  }
+}
+
+function renderTrustPanel() {
+  const el = document.getElementById('history-trust');
+  const stats = state.historyStats || {
+    overall: { wins: 0, losses: 0, sample: 0, hitRate: null },
+    byRisk: {},
+    moderate: { wins: 0, sample: 0, hitRate: null, trustTone: 'empty', barValue: 0 }
+  };
+  const o = stats.overall;
+  const m = stats.moderate || {};
+  const tone = m.trustTone || 'empty';
+  const barPct = Math.round((m.barValue || 0) * 100);
+  const moderateRateTxt =
+    m.sample > 0 ? formatPct(m.hitRate) : '—';
+  let moderateNote = tr('historyModerateEmpty');
+  if (m.sample > 0 && m.sample < 5) moderateNote = tr('historyModerateThin');
+  else if (m.sample >= 5) {
+    moderateNote = tr('historyModerateCurrent', {
+      rate: moderateRateTxt,
+      w: m.wins,
+      n: m.sample
+    });
+  }
+
+  const riskRows = [1, 2, 3, 4]
+    .map((level) => {
+      const r = (stats.byRisk && stats.byRisk[level]) || { wins: 0, losses: 0, sample: 0, hitRate: null };
+      return `<div class="risk-stat"><div class="rk">${escapeHtml(riskLabel(level))}</div><div class="rv">${r.wins}–${r.losses} · ${escapeHtml(
+        formatPct(r.hitRate)
+      )} · n=${r.sample}</div></div>`;
+    })
+    .join('');
+
+  el.innerHTML = `
+    <div class="trust-card">
+      <h3>${escapeHtml(tr('historyOverall'))}</h3>
+      <div class="trust-meta">
+        <strong>${escapeHtml(tr('historyWL', { w: o.wins, l: o.losses }))}</strong><br/>
+        ${escapeHtml(tr('historyHitRate', { rate: formatPct(o.hitRate) }))}<br/>
+        ${escapeHtml(tr('historySample', { n: o.sample }))}
+      </div>
+      <div style="margin-top:0.7rem">
+        <div class="tiny muted" style="margin-bottom:0.35rem">${escapeHtml(tr('historyByRisk'))}</div>
+        <div class="risk-stats">${riskRows}</div>
+      </div>
+    </div>
+    <div class="trust-card">
+      <h3>${escapeHtml(tr('historyModerateTitle'))}</h3>
+      <div class="trust-meta">${escapeHtml(tr('historyModerateTarget'))}</div>
+      <div class="trust-bar-wrap" title="7/10">
+        <div class="trust-bar tone-${escapeHtml(tone)}" style="width:${barPct}%"></div>
+      </div>
+      <div class="trust-target">${escapeHtml(moderateNote)} · ${escapeHtml(tr('historySample', { n: m.sample || 0 }))}</div>
+    </div>
+  `;
+}
+
 function renderCoupon() {
   const list = document.getElementById('coupon-list');
   const summary = document.getElementById('coupon-summary');
   const banner = document.getElementById('cart-cleared-banner');
+  const playPanel = document.getElementById('play-panel');
   list.innerHTML = '';
   if (state.cartClearedBanner) {
     banner.classList.remove('hidden');
@@ -794,6 +1214,8 @@ function renderCoupon() {
   } else {
     banner.classList.add('hidden');
   }
+  if (state.playPanelOpen) playPanel.classList.remove('hidden');
+  else playPanel.classList.add('hidden');
   if (!state.coupon.length) {
     list.innerHTML = `<div class="empty">${escapeHtml(tr('cartEmpty'))}</div>`;
     summary.classList.add('hidden');
