@@ -16,6 +16,13 @@ const store = new Store({
 
 let mainWindow = null;
 
+function resolveAppIcon() {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, 'icon.ico');
+  }
+  return path.join(__dirname, '..', '..', 'build', 'icon.ico');
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -24,6 +31,7 @@ function createWindow() {
     minHeight: 700,
     backgroundColor: '#1a1c1a',
     title: 'Bet Analytics',
+    icon: resolveAppIcon(),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

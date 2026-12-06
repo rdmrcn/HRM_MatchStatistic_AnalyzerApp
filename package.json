@@ -15,11 +15,21 @@
     "appId": "com.reha.betanalytics",
     "productName": "Bet Analytics",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
+    "icon": "build/icon.ico",
     "files": [
       "src/**/*",
+      "build/icon.ico",
+      "build/icon.png",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/icon.ico",
+        "to": "icon.ico"
+      }
     ],
     "win": {
       "target": [
@@ -28,9 +38,11 @@
           "arch": ["x64"]
         }
       ],
+      "icon": "build/icon.ico",
       "artifactName": "BetAnalytics-Setup-${version}.${ext}",
       "signAndEditExecutable": false
     },
+    "afterPack": "./scripts/afterPack-set-icon.js",
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -38,8 +50,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Bet Analytics",
-      "installerIcon": null,
-      "uninstallerIcon": null,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
       "deleteAppDataOnUninstall": false
     }
   },
