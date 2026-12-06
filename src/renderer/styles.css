@@ -382,6 +382,24 @@ body {
 .btn.danger { color: var(--danger); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-row { display: flex; gap: 0.7rem; align-items: center; margin-top: 0.45rem; flex-wrap: wrap; }
+.reset-defaults-row { margin-top: 0; }
+.btn.reset-defaults {
+  background: linear-gradient(180deg, #c9a227, #8a6a12);
+  color: #1a1404;
+  font-weight: 700;
+  border-color: #3a2e08;
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 180, 0.45), 2px 2px 0 #0a0c0a;
+}
+.btn.reset-defaults:hover {
+  border-color: #f0d78a;
+  filter: brightness(1.06);
+}
+.btn.reset-defaults:active {
+  transform: translate(1px, 1px);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 180, 0.25), 1px 1px 0 #0a0c0a;
+}
 
 .status-line { min-height: 1.2rem; font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0; font-family: var(--mono); }
 .status-line.ok { color: var(--pitch-bright); }

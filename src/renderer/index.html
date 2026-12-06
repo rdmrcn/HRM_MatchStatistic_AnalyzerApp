@@ -127,7 +127,10 @@
             <p class="lede" data-i18n="suggestedLede">Bugünün analizinden oynamaya değer kısa liste. Güvenli = en güvenilir — kaybetmez demek değil.</p>
             <p class="tiny scoreboard-note" data-i18n="suggestedDisclaimer"></p>
           </div>
-          <button class="btn ghost" id="btn-refresh-suggested" data-i18n="refresh">Yenile</button>
+          <div class="btn-row reset-defaults-row">
+            <button type="button" class="btn reset-defaults" id="btn-reset-defaults-suggested" data-i18n="resetDefaults" title="">Temizle ve varsayılan</button>
+            <button class="btn ghost" id="btn-refresh-suggested" data-i18n="refresh">Yenile</button>
+          </div>
         </div>
         <p class="winrate-note" id="suggested-winrate" data-i18n="winRateNote"></p>
         <div class="disclaimer" id="suggested-disclaimer"></div>
@@ -153,7 +156,8 @@
       <section id="view-coupon" class="view">
         <div class="row-between">
           <p class="lede" data-i18n="cartLede">Kısa, yüksek olasılıklı bacaklar tercih.</p>
-          <div class="btn-row">
+          <div class="btn-row reset-defaults-row">
+            <button type="button" class="btn reset-defaults" id="btn-reset-defaults-cart" data-i18n="resetDefaults" title="">Temizle ve varsayılan</button>
             <button class="btn primary" id="btn-play-coupon" data-i18n="playWillPlay">Oynayacağım</button>
             <button class="btn ghost danger" id="btn-clear-coupon" data-i18n="clearCart">Temizle</button>
           </div>

@@ -135,6 +135,10 @@ const I18N = {
     cartLede:
       'Kısa, yüksek olasılıklı bacaklar tercih. Korele çoklu bacak varsayılan değildir. Kickoff’ta sepet temizlenir.',
     clearCart: 'Temizle',
+    resetDefaults: 'Temizle ve varsayılan',
+    resetDefaultsTitle:
+      'Sepeti boşaltır; Önerilen’i Güvenli + bant varsayılanına döndürür (ek karmaşıklık yok).',
+    resetDefaultsDone: 'Sepet temiz · Önerilen varsayılana döndü.',
     cartClearedStarted: 'Bir maç başladığı için tüm kombin temizlendi.',
     cartAutoClearNote: 'Kural: dahil edilen herhangi bir maç başlarsa (veya biterse) tüm sepet silinir.',
     cartProbFilter: 'Yalnızca olasılık ≥',
@@ -334,6 +338,10 @@ const I18N = {
     cartLede:
       'Prefer short, high-probability legs. Correlated multi-leg combos are not the default. Cart clears at kickoff.',
     clearCart: 'Clear',
+    resetDefaults: 'Clear & defaults',
+    resetDefaultsTitle:
+      'Clears the cart; resets Suggested to Safe + band default (no extra complexity).',
+    resetDefaultsDone: 'Cart cleared · Suggested back to defaults.',
     cartClearedStarted: 'Entire combo cleared because a match started.',
     cartAutoClearNote: 'Rule: if any included match starts (or finishes), the whole cart is cleared.',
     cartProbFilter: 'Only add if probability ≥',
@@ -500,8 +508,10 @@ async function init() {
   bindBrandLightbox();
   bindCartProbFilter();
   bindSuggested();
+  bindResetDefaults();
   await refreshMeta();
   applyStaticI18n();
+  syncResetDefaultsTitles();
   renderCapabilities();
   renderProfileChip();
   renderSportGrid();
@@ -531,6 +541,7 @@ function bindLang() {
       state.locale = await api.setLocale(next);
       await refreshMeta();
       applyStaticI18n();
+      syncResetDefaultsTitles();
       renderCapabilities();
       renderProfileChip();
       // Rewrite current flow panels immediately
@@ -1077,6 +1088,72 @@ function bindSuggested() {
     state.suggestedThresholdMode = e.target.value || 'band';
     await loadSuggested(true);
   });
+}
+
+function syncResetDefaultsTitles() {
+  const title = tr('resetDefaultsTitle');
+  document.querySelectorAll('#btn-reset-defaults-suggested, #btn-reset-defaults-cart').forEach((btn) => {
+    btn.setAttribute('title', title);
+  });
+}
+
+function syncSuggestedThresholdSelect() {
+  const sel = document.getElementById('suggested-threshold');
+  if (sel) sel.value = state.suggestedThresholdMode || 'band';
+}
+
+function syncCartProbFilterSelect() {
+  const sel = document.getElementById('cart-prob-filter');
+  if (!sel) return;
+  sel.value = state.cartMinProb == null ? 'off' : state.cartMinProb >= 0.64 ? 'safe' : 'moderate';
+}
+
+async function resetCartAndSuggestedDefaults() {
+  await api.clearCoupon();
+  await refreshCoupon();
+  state.cartClearedBanner = false;
+  state.playPanelOpen = false;
+  state.playPreview = null;
+  const playPanel = document.getElementById('play-panel');
+  if (playPanel) playPanel.classList.add('hidden');
+  const clearedBanner = document.getElementById('cart-cleared-banner');
+  if (clearedBanner) clearedBanner.classList.add('hidden');
+
+  state.suggestedBand = 'safe';
+  state.suggestedThresholdMode = 'band';
+  state.cartMinProb = 0.65;
+  syncSuggestedThresholdSelect();
+  syncCartProbFilterSelect();
+
+  if (state.suggestedPayload) {
+    // Re-apply band-default thresholds without inventing complexity
+    await loadSuggested(true);
+  } else {
+    renderSuggestedSegments();
+    renderSuggestedList();
+  }
+  renderCoupon();
+
+  const suggestedStatus = document.getElementById('suggested-status');
+  if (suggestedStatus) {
+    suggestedStatus.textContent = tr('resetDefaultsDone');
+    suggestedStatus.className = 'status-line ok';
+  }
+  const cartBanner = document.getElementById('cart-cleared-banner');
+  if (cartBanner) {
+    cartBanner.textContent = tr('resetDefaultsDone');
+    cartBanner.classList.remove('hidden');
+  }
+}
+
+function bindResetDefaults() {
+  const handler = () => {
+    resetCartAndSuggestedDefaults().catch((e) => {
+      console.error(e);
+    });
+  };
+  document.getElementById('btn-reset-defaults-suggested')?.addEventListener('click', handler);
+  document.getElementById('btn-reset-defaults-cart')?.addEventListener('click', handler);
 }
 
 function renderSuggestedSegments() {
