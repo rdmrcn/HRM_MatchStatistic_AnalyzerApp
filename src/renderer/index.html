@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'" />
+  <title>Bet Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">BA</div>
+        <div>
+          <div class="brand-name">Bet Analytics</div>
+          <div class="brand-sub">Match intelligence</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="flow">Matches</button>
+        <button class="nav-btn" data-view="coupon">Coupon <span id="coupon-count" class="badge">0</span></button>
+        <button class="nav-btn" data-view="profile">Profile</button>
+        <button class="nav-btn" data-view="setup">Setup</button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <p class="tiny muted">Estimated probabilities only. Not gambling advice.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="view-title">Matches</h1>
+          <p id="view-sub" class="muted">Sport → country → league → today’s fixtures</p>
+        </div>
+        <div class="topbar-right">
+          <span id="cap-pills" class="pills"></span>
+          <span id="profile-chip" class="chip"></span>
+        </div>
+      </header>
+
+      <!-- FLOW -->
+      <section id="view-flow" class="view active">
+        <div class="steps" id="stepper">
+          <span class="step active" data-step="sport">1 Sport</span>
+          <span class="step" data-step="country">2 Country</span>
+          <span class="step" data-step="league">3 League</span>
+          <span class="step" data-step="match">4 Match</span>
+          <span class="step" data-step="analyze">5 Analyze</span>
+        </div>
+
+        <div id="panel-sport" class="panel">
+          <h2>Choose a sport</h2>
+          <p class="lede">Football covers six countries. Basketball covers NBA and major European leagues.</p>
+          <div class="choice-grid" id="sport-grid"></div>
+        </div>
+
+        <div id="panel-country" class="panel hidden">
+          <button class="linkback" data-back="sport">← Sport</button>
+          <h2>Country / region</h2>
+          <p class="lede">German football works without API keys. Other regions unlock with Highlightly.</p>
+          <div class="choice-grid" id="country-grid"></div>
+        </div>
+
+        <div id="panel-league" class="panel hidden">
+          <button class="linkback" data-back="country">← Country</button>
+          <h2>Top leagues</h2>
+          <p class="lede">Pick a league to load today’s unfinished matches.</p>
+          <div class="choice-grid" id="league-grid"></div>
+        </div>
+
+        <div id="panel-match" class="panel hidden">
+          <button class="linkback" data-back="league">← League</button>
+          <div class="row-between">
+            <div>
+              <h2 id="match-heading">Today’s matches</h2>
+              <p class="lede" id="match-sub">Unfinished fixtures only.</p>
+            </div>
+            <button class="btn ghost" id="btn-refresh-matches">Refresh</button>
+          </div>
+          <div id="match-status" class="status-line"></div>
+          <div class="match-list" id="match-list"></div>
+        </div>
+
+        <div id="panel-analyze" class="panel hidden">
+          <button class="linkback" data-back="match">← Matches</button>
+          <div class="analyze-head">
+            <div>
+              <h2 id="analyze-title">Analysis</h2>
+              <p class="lede" id="analyze-sub"></p>
+            </div>
+            <div class="risk-scale" id="risk-scale"></div>
+          </div>
+
+          <div class="disclaimer" id="analyze-disclaimer"></div>
+          <div class="context-grid" id="context-grid"></div>
+          <div class="row-between" style="margin-top:1.25rem">
+            <h3>Suggested bets</h3>
+            <span class="muted tiny" id="odds-note"></span>
+          </div>
+          <div class="bet-list" id="bet-list"></div>
+        </div>
+      </section>
+
+      <!-- COUPON -->
+      <section id="view-coupon" class="view">
+        <div class="row-between">
+          <p class="lede">Combine selections into one coupon. Probabilities are independent estimates — correlated risk is not priced.</p>
+          <button class="btn ghost danger" id="btn-clear-coupon">Clear</button>
+        </div>
+        <div id="coupon-list" class="bet-list"></div>
+        <div id="coupon-summary" class="coupon-summary hidden"></div>
+      </section>
+
+      <!-- PROFILE -->
+      <section id="view-profile" class="view">
+        <div class="card-form">
+          <h2>Local profile</h2>
+          <p class="lede">Stored only on this PC. No account sync.</p>
+          <label>Display name
+            <input id="profile-name" type="text" maxlength="40" />
+          </label>
+          <label>Home country focus
+            <input id="profile-country" type="text" maxlength="40" />
+          </label>
+          <button class="btn primary" id="btn-save-profile">Save profile</button>
+          <p id="profile-saved" class="status-line"></p>
+        </div>
+      </section>
+
+      <!-- SETUP -->
+      <section id="view-setup" class="view">
+        <div class="card-form">
+          <h2>API keys</h2>
+          <p class="lede">Keys stay in local app storage on this machine. Never invent match data — without a key, locked leagues stay locked.</p>
+
+          <div class="key-block">
+            <div class="row-between">
+              <h3>Highlightly</h3>
+              <a href="#" class="ext" data-url="https://highlightly.net/">Sign up →</a>
+            </div>
+            <p class="tiny muted">Free Basic: 100 requests/day. Fixtures, standings, form, H2H, lineups for all six football countries + NBA/Euro basketball.</p>
+            <input id="key-highlightly" type="password" placeholder="Paste Highlightly API key" autocomplete="off" />
+            <div class="btn-row">
+              <button class="btn ghost" id="btn-test-highlightly">Test</button>
+              <span id="test-highlightly-msg" class="status-line"></span>
+            </div>
+          </div>
+
+          <div class="key-block">
+            <div class="row-between">
+              <h3>The Odds API</h3>
+              <a href="#" class="ext" data-url="https://the-odds-api.com/">Sign up →</a>
+            </div>
+            <p class="tiny muted">Free: 500 credits/month. Bookmaker odds. Without a key, the app shows model fair odds only.</p>
+            <input id="key-odds" type="password" placeholder="Paste The Odds API key" autocomplete="off" />
+            <div class="btn-row">
+              <button class="btn ghost" id="btn-test-odds">Test</button>
+              <span id="test-odds-msg" class="status-line"></span>
+            </div>
+          </div>
+
+          <button class="btn primary" id="btn-save-keys">Save keys</button>
+          <p id="keys-saved" class="status-line"></p>
+
+          <div class="info-box">
+            <strong>Key-free path:</strong> OpenLigaDB powers 1. Bundesliga, 2. Bundesliga and 3. Liga with no key. Large season downloads are cached locally.
+            <br /><strong>Injuries:</strong> Free injury lists are not available — the UI states this on every analysis.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
