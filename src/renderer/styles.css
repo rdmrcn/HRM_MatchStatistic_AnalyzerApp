@@ -586,6 +586,14 @@ body {
 }
 .bet-main .selection { font-weight: 700; font-size: 1.02rem; margin: 0.12rem 0; font-family: var(--display); }
 .bet-main .reason { font-size: 0.8rem; color: var(--muted); }
+.why-list {
+  margin: 0.35rem 0 0.15rem;
+  padding-left: 1.05rem;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+.why-list li { margin: 0.12rem 0; }
 .bet-stats { text-align: right; min-width: 7.2rem; }
 .bet-stats .prob-label {
   font-size: 0.62rem;

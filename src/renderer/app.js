@@ -96,7 +96,7 @@ const I18N = {
     stepMatch: '4 Maç',
     stepAnalyze: '5 Analiz',
     chooseSport: 'Spor seçin',
-    chooseSportLede: 'Futbol, basketbol ve Counter-Strike majör / üst düzey turnuvalar.',
+    chooseSportLede: 'Futbol, basketbol, buz hokeyi (NHL) ve Counter-Strike majör / üst düzey turnuvalar.',
     regionsMeta: '{n} bölge',
     eventsMeta: '{n} etkinlik',
     backSport: '← Spor',
@@ -105,7 +105,7 @@ const I18N = {
     backMatches: '← Maçlar',
     countryTitle: 'Ülke / bölge',
     countryLede:
-      'Alman futbolu anahtarsız (OpenLigaDB). Diğer bölgeler Highlightly anahtarı ister. CS için PandaScore jetonu gerekir.',
+      'Alman futbolu ve NHL anahtarsız (OpenLigaDB / NHL API). Diğer bölgeler Highlightly anahtarı ister. CS için PandaScore jetonu gerekir.',
     leagueTitle: 'Üst ligler / turnuvalar',
     leagueLede: 'Bugünkü bitmemiş maçları yüklemek için bir lig seçin.',
     matchHeading: 'Bugünün maçları',
@@ -170,9 +170,9 @@ const I18N = {
     keysSaved: 'Anahtarlar yerel olarak kaydedildi.',
     signup: 'Kayıt →',
     keyFreeBox:
-      '<strong>Anahtarsız yol:</strong> OpenLigaDB, 1. Bundesliga / 2. Bundesliga / 3. Liga’yı anahtarsız besler.<br/><strong>Sakatlıklar:</strong> Ücretsiz sakatlık listesi yok.<br/><strong>Esports:</strong> CS majörleri için PandaScore jetonu gerekir (Kurulum).',
+      '<strong>Anahtarsız yol:</strong> OpenLigaDB (Bundesliga) + NHL API (api-web.nhle.com) anahtarsız çalışır.<br/><strong>Sakatlıklar:</strong> Ücretsiz sakatlık listesi yok.<br/><strong>Esports:</strong> CS majörleri için PandaScore jetonu gerekir (Kurulum).',
     goSetup: 'Kuruluma git',
-    keyFreeVia: 'OpenLigaDB ile anahtarsız',
+    keyFreeVia: 'Anahtarsız (OpenLigaDB / NHL)',
     needsHighlightly: 'Highlightly anahtarı ister',
     needsPandascore: 'PandaScore jetonu ister',
     lockedClickHint: 'Kilidi açmak için Kurulum’a gidin.',
@@ -192,11 +192,15 @@ const I18N = {
     ctxLineups: 'Kadrolar',
     ctxInjuries: 'Sakatlıklar',
     ctxSource: 'Veri kaynağı',
+    ctxRest: 'Dinlenme / program',
+    ctxStrength: 'Güç (Elo)',
+    ctxWhy: 'Neden',
     formEmpty: 'Önbellekte henüz bitmiş maç örneği yok',
     standingEmpty: 'Sezon tablosunda sıra yok',
     h2hEmpty: 'Sezon verisinde yakın H2H yok',
     injuriesNote: 'Ücretsiz sakatlık listesi veri kaynaklarımızda yok.',
     capOpenLiga: 'OpenLigaDB',
+    capNhl: 'NHL API',
     capHighlightlyOn: 'Highlightly',
     capHighlightlyOff: 'Highlightly kapalı',
     capOddsOn: 'Odds API',
@@ -299,7 +303,7 @@ const I18N = {
     stepMatch: '4 Match',
     stepAnalyze: '5 Analyze',
     chooseSport: 'Choose a sport',
-    chooseSportLede: 'Football, basketball, and Counter-Strike majors / top-tier events.',
+    chooseSportLede: 'Football, basketball, ice hockey (NHL), and Counter-Strike majors / top-tier events.',
     regionsMeta: '{n} regions',
     eventsMeta: '{n} events',
     backSport: '← Sport',
@@ -308,7 +312,7 @@ const I18N = {
     backMatches: '← Matches',
     countryTitle: 'Country / region',
     countryLede:
-      'German football works without keys (OpenLigaDB). Other regions need a Highlightly key. CS needs a PandaScore token.',
+      'German football and NHL work without keys (OpenLigaDB / NHL API). Other regions need a Highlightly key. CS needs a PandaScore token.',
     leagueTitle: 'Top leagues / events',
     leagueLede: 'Pick a league to load today’s unfinished matches.',
     matchHeading: 'Today’s matches',
@@ -373,9 +377,9 @@ const I18N = {
     keysSaved: 'Keys saved locally.',
     signup: 'Sign up →',
     keyFreeBox:
-      '<strong>Key-free path:</strong> OpenLigaDB powers 1. Bundesliga, 2. Bundesliga and 3. Liga with no key.<br/><strong>Injuries:</strong> Free injury lists are not available.<br/><strong>Esports:</strong> CS majors need a PandaScore token (Setup).',
+      '<strong>Key-free path:</strong> OpenLigaDB (Bundesliga) + NHL API (api-web.nhle.com) work with no key.<br/><strong>Injuries:</strong> Free injury lists are not available.<br/><strong>Esports:</strong> CS majors need a PandaScore token (Setup).',
     goSetup: 'Go to Setup',
-    keyFreeVia: 'Key-free via OpenLigaDB',
+    keyFreeVia: 'Key-free (OpenLigaDB / NHL)',
     needsHighlightly: 'Needs Highlightly key',
     needsPandascore: 'Needs PandaScore token',
     lockedClickHint: 'Open Setup to unlock.',
@@ -395,11 +399,15 @@ const I18N = {
     ctxLineups: 'Lineups',
     ctxInjuries: 'Injuries',
     ctxSource: 'Data source',
+    ctxRest: 'Rest / schedule',
+    ctxStrength: 'Strength (Elo)',
+    ctxWhy: 'Why',
     formEmpty: 'No recent finished sample in cache yet',
     standingEmpty: 'Standing not in season table sample',
     h2hEmpty: 'No recent H2H in season data',
     injuriesNote: 'Free injury lists are not available from our data sources.',
     capOpenLiga: 'OpenLigaDB',
+    capNhl: 'NHL API',
     capHighlightlyOn: 'Highlightly',
     capHighlightlyOff: 'Highlightly off',
     capOddsOn: 'Odds API',
@@ -640,6 +648,7 @@ function renderCapabilities() {
   el.innerHTML = '';
   const pills = [
     { ok: true, text: tr('capOpenLiga') },
+    { ok: true, text: tr('capNhl') },
     { ok: caps.hasHighlightly, text: caps.hasHighlightly ? tr('capHighlightlyOn') : tr('capHighlightlyOff') },
     { ok: caps.hasOddsApi, text: caps.hasOddsApi ? tr('capOddsOn') : tr('capOddsOff') },
     { ok: caps.hasPandascore, text: caps.hasPandascore ? tr('capPandaOn') : tr('capPandaOff') }
@@ -921,20 +930,34 @@ async function runAnalysis() {
 
 function renderContext(res) {
   const c = res.context || {};
+  const strength = c.strength
+    ? `Elo ${c.strength.homeElo} / ${c.strength.awayElo} · P(home)≈${Math.round((c.strength.homeWin2 || 0) * 100)}%`
+    : '—';
+  const rest = `H ${c.homeRestDays != null ? c.homeRestDays + 'd' : '—'} · A ${
+    c.awayRestDays != null ? c.awayRestDays + 'd' : '—'
+  }`;
   const items = [
     { h: tr('ctxHomeForm'), p: formLine(c.homeForm) },
     { h: tr('ctxAwayForm'), p: formLine(c.awayForm) },
     { h: tr('ctxHomeTable'), p: standingLine(c.homeStanding) },
     { h: tr('ctxAwayTable'), p: standingLine(c.awayStanding) },
     { h: tr('ctxH2h'), p: h2hLine(c.h2h) },
+    { h: tr('ctxStrength'), p: strength },
+    { h: tr('ctxRest'), p: rest },
     { h: tr('ctxLineups'), p: c.lineupsNote || 'n/a' },
     { h: tr('ctxInjuries'), p: res.injuriesNote || tr('injuriesNote') },
-    { h: tr('ctxSource'), p: c.source || 'n/a' }
+    { h: tr('ctxSource'), p: `${c.source || 'n/a'}${c.dataConfidence != null ? ` · conf ${c.dataConfidence}` : ''}` }
   ];
   const grid = document.getElementById('context-grid');
   grid.innerHTML = items
     .map((i) => `<div class="ctx"><h4>${escapeHtml(i.h)}</h4><p>${escapeHtml(i.p)}</p></div>`)
     .join('');
+  if (res.ultraNote) {
+    const note = document.createElement('div');
+    note.className = 'ctx';
+    note.innerHTML = `<h4>Ultra</h4><p>${escapeHtml(res.ultraNote)}</p>`;
+    grid.appendChild(note);
+  }
 }
 
 function formLine(f) {
@@ -944,7 +967,11 @@ function formLine(f) {
 
 function standingLine(s) {
   if (!s) return tr('standingEmpty');
-  return `#${s.rank} · ${s.points} pts · GD ${s.goalDiff ?? '—'}`;
+  const split =
+    s.homePlayed || s.awayPlayed
+      ? ` · H ${s.homeWins ?? '—'}/${s.homePlayed ?? '—'} A ${s.awayWins ?? '—'}/${s.awayPlayed ?? '—'}`
+      : '';
+  return `#${s.rank} · ${s.points} pts · GD ${s.goalDiff ?? '—'}${split}`;
 }
 
 function h2hLine(h2h) {
@@ -953,6 +980,20 @@ function h2hLine(h2h) {
     .slice(0, 3)
     .map((x) => (x.score ? `${x.home} ${x.score} ${x.away}` : JSON.stringify(x).slice(0, 40)))
     .join(' · ');
+}
+
+function whyBulletsHtml(s) {
+  const bullets = Array.isArray(s.whyBullets) ? s.whyBullets : [];
+  if (!bullets.length) return '';
+  const loc = state.locale === 'en' ? 'en' : 'tr';
+  const lines = bullets
+    .map((b) => (typeof b === 'string' ? b : b[loc] || b.en || b.tr || ''))
+    .filter(Boolean)
+    .slice(0, 5);
+  if (!lines.length) return '';
+  return `<ul class="why-list" aria-label="${escapeHtml(tr('ctxWhy'))}">${lines
+    .map((line) => `<li>${escapeHtml(line)}</li>`)
+    .join('')}</ul>`;
 }
 
 function suggestionProb(s) {
@@ -982,11 +1023,13 @@ function renderBets(suggestions) {
     const thinBadge = s.sampleThin
       ? `<span class="thin-badge">${escapeHtml(tr('sampleThinBadge'))}</span>`
       : '';
+    const whyHtml = whyBulletsHtml(s);
     row.innerHTML = `
       <div class="bet-main">
         <div class="market">${escapeHtml(s.market)}${thinBadge}</div>
         <div class="selection">${escapeHtml(s.selection)}</div>
         <div class="reason">${escapeHtml(s.reasoning)}</div>
+        ${whyHtml}
         <div class="reason" style="margin-top:0.25rem">${escapeHtml(s.oddsNote || '')}</div>
       </div>
       <div class="bet-stats">
@@ -1295,6 +1338,7 @@ function renderSuggestedList() {
         <div class="market">${escapeHtml(s.market)}${thinBadge} ${riskTag}</div>
         <div class="selection">${escapeHtml(s.selection)}</div>
         <div class="reason">${escapeHtml(s.reasoning || '')}</div>
+        ${whyBulletsHtml(s)}
       </div>
       <div class="bet-stats">
         <div class="prob-label">${escapeHtml(tr('estProb'))}</div>

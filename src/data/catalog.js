@@ -1,4 +1,4 @@
-/** League catalog — German football key-free; others need Highlightly; CS needs PandaScore. */
+/** League catalog — German football + NHL key-free; others need Highlightly; CS needs PandaScore. */
 
 const { t } = require('../i18n/messages');
 
@@ -261,6 +261,30 @@ const BASKETBALL_COUNTRIES = [
   }
 ];
 
+/**
+ * Ice hockey — NHL via free keyless api-web.nhle.com (reachable from Turkey).
+ * Other leagues omitted unless a free keyed source covers them cleanly.
+ */
+const HOCKEY_REGIONS = [
+  {
+    id: 'usa-canada',
+    name: 'NHL',
+    nameTr: 'NHL',
+    sport: 'hockey',
+    keyFree: true,
+    leagues: [
+      {
+        id: 'nhl',
+        name: 'NHL',
+        nameTr: 'NHL',
+        provider: 'nhlapi',
+        sport: 'hockey',
+        country: 'usa-canada'
+      }
+    ]
+  }
+];
+
 /** Counter-Strike majors / top-tier — PandaScore free fixtures plan. */
 const ESPORTS_REGIONS = [
   {
@@ -389,6 +413,15 @@ function getCatalog({ hasHighlightly, hasOddsApi, hasPandascore, locale = 'tr' }
         })
       },
       {
+        id: 'hockey',
+        name: loc === 'tr' ? 'Buz Hokeyi' : 'Ice Hockey',
+        countries: decorateCountries(HOCKEY_REGIONS, {
+          hasHighlightly,
+          hasPandascore,
+          locale: loc
+        })
+      },
+      {
         id: 'esports',
         name: 'Esports',
         countries: decorateCountries(ESPORTS_REGIONS, {
@@ -403,13 +436,15 @@ function getCatalog({ hasHighlightly, hasOddsApi, hasPandascore, locale = 'tr' }
       hasOddsApi: Boolean(hasOddsApi),
       hasPandascore: Boolean(hasPandascore),
       openLigaDb: true,
+      nhlApi: true,
       injuries: false,
       injuriesNote: t(loc, 'injuriesNote')
     },
     signupLinks: {
       highlightly: 'https://highlightly.net/',
       oddsApi: 'https://the-odds-api.com/',
-      pandascore: 'https://pandascore.co/'
+      pandascore: 'https://pandascore.co/',
+      nhl: 'https://api-web.nhle.com/v1/schedule/now'
     },
     unlockPath: {
       title: t(loc, 'unlockPathTitle'),
@@ -432,7 +467,7 @@ function findLeague(leagueId) {
     }
   }
   // Fall back to raw definitions (for analysis when locale-decorated names differ)
-  const all = [...FOOTBALL_COUNTRIES, ...BASKETBALL_COUNTRIES, ...ESPORTS_REGIONS];
+  const all = [...FOOTBALL_COUNTRIES, ...BASKETBALL_COUNTRIES, ...HOCKEY_REGIONS, ...ESPORTS_REGIONS];
   for (const c of all) {
     const league = c.leagues.find((l) => l.id === leagueId);
     if (league) {
@@ -481,5 +516,6 @@ module.exports = {
   highlightlyUnlockProbeShape,
   FOOTBALL_COUNTRIES,
   BASKETBALL_COUNTRIES,
+  HOCKEY_REGIONS,
   ESPORTS_REGIONS
 };

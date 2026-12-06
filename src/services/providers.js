@@ -2,9 +2,10 @@ const https = require('https');
 const http = require('http');
 const { readCache, writeCache } = require('./cache');
 
-const UA = 'BetAnalyticsDesktop/1.1 (local; Reha PC)';
+const UA = 'BetAnalyticsDesktop/1.5 (local; Reha PC)';
 
-function requestJson(url, headers = {}, timeoutMs = 25000) {
+/** Follow 3xx redirects (NHL /now endpoints return 307). */
+function requestJson(url, headers = {}, timeoutMs = 25000, redirectLeft = 4) {
   return new Promise((resolve, reject) => {
     const lib = url.startsWith('https') ? https : http;
     const req = lib.get(
@@ -14,10 +15,18 @@ function requestJson(url, headers = {}, timeoutMs = 25000) {
         timeout: timeoutMs
       },
       (res) => {
+        const status = res.statusCode || 0;
+        if (status >= 300 && status < 400 && res.headers.location && redirectLeft > 0) {
+          const next = res.headers.location.startsWith('http')
+            ? res.headers.location
+            : new URL(res.headers.location, url).href;
+          res.resume();
+          requestJson(next, headers, timeoutMs, redirectLeft - 1).then(resolve, reject);
+          return;
+        }
         let body = '';
         res.on('data', (c) => (body += c));
         res.on('end', () => {
-          const status = res.statusCode || 0;
           let json = null;
           try {
             json = body ? JSON.parse(body) : null;
@@ -187,12 +196,32 @@ function seasonYearForOpenLiga() {
   return y - 1;
 }
 
+/**
+ * NHL Web API (api-web.nhle.com) — free, no key, reachable from Turkey.
+ * Personal/hobby use; never invents scores.
+ */
+async function nhlGet(pathPart, { cacheKey, maxAgeMs = 15 * 60 * 1000 } = {}) {
+  if (cacheKey) {
+    const hit = readCache(cacheKey, maxAgeMs);
+    if (hit) return { ok: true, data: hit, cached: true };
+  }
+  const path = String(pathPart || '').replace(/^\//, '');
+  const url = `https://api-web.nhle.com/v1/${path}`;
+  const res = await requestJson(url);
+  if (res.status < 200 || res.status >= 300 || !res.json) {
+    return { ok: false, error: `NHL API HTTP ${res.status}`, status: res.status };
+  }
+  if (cacheKey) writeCache(cacheKey, res.json);
+  return { ok: true, data: res.json, cached: false };
+}
+
 module.exports = {
   requestJson,
   openLigaGet,
   highlightlyGet,
   oddsApiGet,
   pandascoreGet,
+  nhlGet,
   testHighlightly,
   testOddsApi,
   testPandascore,

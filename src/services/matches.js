@@ -3,6 +3,7 @@ const {
   openLigaGet,
   highlightlyGet,
   pandascoreGet,
+  nhlGet,
   todayIso,
   seasonYearForOpenLiga
 } = require('./providers');
@@ -339,6 +340,126 @@ async function getPandascoreToday(league, apiKey) {
   return { ok: true, matches, source: 'pandascore', day };
 }
 
+function nhlTeamName(team) {
+  if (!team) return 'Team';
+  const place = team.placeName?.default || team.placeName || '';
+  const common = team.commonName?.default || team.commonName || team.teamCommonName?.default || '';
+  const full = team.teamName?.default || team.name?.default || '';
+  if (full) return full;
+  return [place, common].filter(Boolean).join(' ').trim() || team.abbrev || 'Team';
+}
+
+function nhlFinished(state) {
+  const s = String(state || '').toUpperCase();
+  return s === 'OFF' || s === 'FINAL' || s === 'OFFICIAL';
+}
+
+function nhlLive(state) {
+  const s = String(state || '').toUpperCase();
+  return s === 'LIVE' || s === 'CRIT' || s === 'OVERTIME' || s === 'OFF_CRITICAL';
+}
+
+function mapNhlGame(g, league) {
+  const home = nhlTeamName(g.homeTeam);
+  const away = nhlTeamName(g.awayTeam);
+  const kickoff = g.startTimeUTC || g.gameDate;
+  const state = g.gameState || '';
+  const finished = nhlFinished(state);
+  const live = nhlLive(state);
+  const kickoffMs = kickoff ? new Date(kickoff).getTime() : NaN;
+  const started =
+    finished || live || (!Number.isNaN(kickoffMs) && kickoffMs <= Date.now() && !['FUT', 'PRE', 'SCHED'].includes(String(state).toUpperCase()));
+  let score = null;
+  if (finished || live) {
+    const hs = g.homeTeam?.score;
+    const as = g.awayTeam?.score;
+    if (hs != null && as != null) score = `${hs}:${as}`;
+  }
+  return {
+    id: String(g.id),
+    leagueId: league.id,
+    leagueName: league.name,
+    sport: 'hockey',
+    home,
+    away,
+    homeId: g.homeTeam?.id,
+    awayId: g.awayTeam?.id,
+    homeAbbrev: g.homeTeam?.abbrev || g.homeTeam?.teamAbbrev?.default,
+    awayAbbrev: g.awayTeam?.abbrev || g.awayTeam?.teamAbbrev?.default,
+    kickoff,
+    finished,
+    started: Boolean(started),
+    notStarted: !finished && !live && (['FUT', 'PRE', 'SCHED'].includes(String(state).toUpperCase()) || kickoffMs > Date.now()),
+    score,
+    provider: 'nhlapi',
+    state: String(state).toLowerCase(),
+    venue: g.venue?.default || null
+  };
+}
+
+function gamesFromNhlSchedule(data, day) {
+  const week = Array.isArray(data?.gameWeek) ? data.gameWeek : [];
+  const dayBlock = week.find((d) => d.date === day) || week[0];
+  return Array.isArray(dayBlock?.games) ? dayBlock.games : Array.isArray(data?.games) ? data.games : [];
+}
+
+async function getNhlToday(league) {
+  const day = todayIso();
+  const res = await nhlGet(`schedule/${day}`, {
+    cacheKey: `nhl-schedule-${day}`,
+    maxAgeMs: 10 * 60 * 1000
+  });
+  if (!res.ok) {
+    // Fallback scoreboard for the day
+    const score = await nhlGet(`score/${day}`, {
+      cacheKey: `nhl-score-${day}`,
+      maxAgeMs: 5 * 60 * 1000
+    });
+    if (!score.ok) return { ok: false, error: res.error || score.error, matches: [] };
+    const list = Array.isArray(score.data?.games) ? score.data.games : [];
+    const matches = list.map((g) => mapNhlGame(g, league)).filter((m) => !m.finished);
+    return { ok: true, matches, source: 'nhlapi-score', day };
+  }
+  const games = gamesFromNhlSchedule(res.data, day);
+  let matches = games.map((g) => mapNhlGame(g, league)).filter((m) => !m.finished);
+  const todayOnly = matches.filter((m) => sameLocalDay(m.kickoff, day) || String(m.kickoff || '').startsWith(day));
+  // NHL dates are Eastern; also keep all games listed on this schedule day
+  if (todayOnly.length) matches = todayOnly;
+  else matches = games.map((g) => mapNhlGame(g, league)).filter((m) => !m.finished);
+
+  return {
+    ok: true,
+    matches,
+    source: res.cached ? 'nhlapi-cache' : 'nhlapi',
+    day
+  };
+}
+
+async function getNhlUpcoming(league, withinMs) {
+  const now = Date.now();
+  const until = now + withinMs;
+  const day = todayIso();
+  const res = await nhlGet(`schedule/${day}`, {
+    cacheKey: `nhl-schedule-${day}`,
+    maxAgeMs: 10 * 60 * 1000
+  });
+  if (!res.ok) return { ok: false, error: res.error, matches: [] };
+  const week = Array.isArray(res.data?.gameWeek) ? res.data.gameWeek : [];
+  const all = [];
+  for (const block of week) {
+    for (const g of block.games || []) all.push(g);
+  }
+  const matches = all
+    .map((g) => mapNhlGame(g, league))
+    .filter((m) => {
+      if (m.finished || matchHasStarted(m)) return false;
+      if (!m.kickoff) return false;
+      const t = new Date(m.kickoff).getTime();
+      return !Number.isNaN(t) && t > now && t <= until;
+    });
+  return { ok: true, matches, source: 'nhlapi-upcoming', day };
+}
+
 async function getTodayMatches(leagueId, keys) {
   const found = findLeague(leagueId);
   if (!found) return { ok: false, error: 'Unknown league', matches: [] };
@@ -346,6 +467,10 @@ async function getTodayMatches(leagueId, keys) {
 
   if (league.provider === 'openligadb' && league.shortcut) {
     return getOpenLigaToday(league);
+  }
+
+  if (league.provider === 'nhlapi') {
+    return getNhlToday(league);
   }
 
   if (league.provider === 'pandascore') {
@@ -413,6 +538,10 @@ async function getUpcomingNotStarted(leagueId, keys, { withinMs = 48 * 60 * 60 *
     };
   }
 
+  if (league.provider === 'nhlapi') {
+    return getNhlUpcoming(league, withinMs);
+  }
+
   // For keyed providers, reuse today/upcoming endpoints and keep not-started in window.
   const today = await getTodayMatches(leagueId, keys);
   if (!today.ok) return today;
@@ -429,6 +558,10 @@ module.exports = {
   getOpenLigaToday,
   getHighlightlyToday,
   getPandascoreToday,
+  getNhlToday,
+  getNhlUpcoming,
   matchHasStarted,
-  highlightlyUnlockProbeShape
+  highlightlyUnlockProbeShape,
+  nhlTeamName,
+  mapNhlGame
 };

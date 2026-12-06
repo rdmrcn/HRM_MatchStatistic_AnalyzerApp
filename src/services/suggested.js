@@ -38,11 +38,10 @@ function unlockedLeagues(keys) {
       }
     }
   }
-  // Prefer key-free OpenLiga first so Suggested works without API keys.
+  // Prefer key-free OpenLiga + NHL first so Suggested works without API keys.
   leagues.sort((a, b) => {
-    const ak = a.provider === 'openligadb' ? 0 : 1;
-    const bk = b.provider === 'openligadb' ? 0 : 1;
-    return ak - bk || String(a.id).localeCompare(String(b.id));
+    const rank = (p) => (p === 'openligadb' || p === 'nhlapi' ? 0 : 1);
+    return rank(a.provider) - rank(b.provider) || String(a.id).localeCompare(String(b.id));
   });
   return leagues;
 }

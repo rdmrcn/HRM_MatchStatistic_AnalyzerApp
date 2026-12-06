@@ -1,6 +1,9 @@
 const { findLeague } = require('../data/catalog');
-const { openLigaGet, highlightlyGet, oddsApiGet, seasonYearForOpenLiga } = require('./providers');
+const { openLigaGet, highlightlyGet, oddsApiGet, nhlGet, seasonYearForOpenLiga } = require('./providers');
 const { t } = require('../i18n/messages');
+const { candidatesForSport } = require('./model/markets');
+const { buildMatchStrength, restDays } = require('./model/strength');
+const { nhlTeamName } = require('./matches');
 
 /**
  * Win-rate-first risk bands (probability on [0,1]).
@@ -133,22 +136,6 @@ function fairOdds(p) {
   return Math.round((1 / p) * 100) / 100;
 }
 
-function softmax3(a, b, c) {
-  const m = Math.max(a, b, c);
-  const ea = Math.exp(a - m);
-  const eb = Math.exp(b - m);
-  const ec = Math.exp(c - m);
-  const s = ea + eb + ec;
-  return [ea / s, eb / s, ec / s];
-}
-
-function hashStr(s) {
-  let h = 0;
-  const str = String(s || '');
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
-  return Math.abs(h);
-}
-
 async function loadOpenLigaContext(match, league) {
   const season = seasonYearForOpenLiga();
   const shortcut = league.shortcut;
@@ -167,9 +154,17 @@ async function loadOpenLigaContext(match, league) {
   const homeId = match.homeId;
   const awayId = match.awayId;
 
-  const teamForm = (teamId) => {
+  const teamForm = (teamId, { homeOnly = false, awayOnly = false } = {}) => {
     const played = all
-      .filter((m) => m.matchIsFinished && (m.team1?.teamId === teamId || m.team2?.teamId === teamId))
+      .filter((m) => {
+        if (!m.matchIsFinished) return false;
+        const isHome = m.team1?.teamId === teamId;
+        const isAway = m.team2?.teamId === teamId;
+        if (!isHome && !isAway) return false;
+        if (homeOnly && !isHome) return false;
+        if (awayOnly && !isAway) return false;
+        return true;
+      })
       .sort((a, b) => new Date(b.matchDateTimeUTC || b.matchDateTime) - new Date(a.matchDateTimeUTC || a.matchDateTime))
       .slice(0, 5);
     let pts = 0;
@@ -198,6 +193,7 @@ async function loadOpenLigaContext(match, league) {
   const standing = (teamId) => {
     const row = table.find((t) => t.teamInfoId === teamId || t.teamId === teamId);
     if (!row) return null;
+    // OpenLiga table rows rarely expose home/away splits — leave null gracefully.
     return {
       rank: row.points !== undefined ? table.indexOf(row) + 1 : null,
       points: row.points,
@@ -205,7 +201,9 @@ async function loadOpenLigaContext(match, league) {
       goalDiff: row.goalDiff ?? row.goals - row.opponentGoals,
       goals: row.goals,
       against: row.opponentGoals,
-      name: row.teamName
+      name: row.teamName,
+      homePlayed: null,
+      awayPlayed: null
     };
   };
 
@@ -228,7 +226,6 @@ async function loadOpenLigaContext(match, league) {
       };
     });
 
-  // Lineups: OpenLigaDB may expose match details — try getmatchdata by id
   let lineups = null;
   let lineupsNote = 'Lineups not published yet for this match (OpenLigaDB).';
   try {
@@ -247,7 +244,15 @@ async function loadOpenLigaContext(match, league) {
     // keep default note
   }
 
+  const lastHome = all
+    .filter((m) => m.matchIsFinished && (m.team1?.teamId === homeId || m.team2?.teamId === homeId))
+    .sort((a, b) => new Date(b.matchDateTimeUTC || b.matchDateTime) - new Date(a.matchDateTimeUTC || a.matchDateTime))[0];
+  const lastAway = all
+    .filter((m) => m.matchIsFinished && (m.team1?.teamId === awayId || m.team2?.teamId === awayId))
+    .sort((a, b) => new Date(b.matchDateTimeUTC || b.matchDateTime) - new Date(a.matchDateTimeUTC || a.matchDateTime))[0];
+
   return {
+    sport: 'football',
     homeForm: teamForm(homeId),
     awayForm: teamForm(awayId),
     homeStanding: standing(homeId),
@@ -256,6 +261,9 @@ async function loadOpenLigaContext(match, league) {
     tableSize: table.length,
     lineups,
     lineupsNote,
+    homeRestDays: restDays(lastHome?.matchDateTimeUTC || lastHome?.matchDateTime, match.kickoff),
+    awayRestDays: restDays(lastAway?.matchDateTimeUTC || lastAway?.matchDateTime, match.kickoff),
+    injuries: null,
     source: 'openligadb'
   };
 }
@@ -279,22 +287,53 @@ async function loadHighlightlyContext(match, league, apiKey) {
 
   standings = await tryGet(`/standings?league=${encodeURIComponent(league.highlightlyId || league.name)}`);
   form = await tryGet(`/form?team=${encodeURIComponent(match.home)}`);
+  const awayFormRaw = await tryGet(`/form?team=${encodeURIComponent(match.away)}`);
   h2h = await tryGet(`/head-2-head?home=${encodeURIComponent(match.home)}&away=${encodeURIComponent(match.away)}`);
   lineups = await tryGet(`/lineups?matchId=${encodeURIComponent(match.id)}`);
 
+  const homeStanding = pickStandingRow(standings, match.home);
+  const awayStanding = pickStandingRow(standings, match.away);
+
   return {
+    sport: league.sport || 'football',
     homeForm: summarizeGenericForm(form, match.home),
-    awayForm: { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' },
-    homeStanding: null,
-    awayStanding: null,
+    awayForm: summarizeGenericForm(awayFormRaw, match.away),
+    homeStanding,
+    awayStanding,
     h2h: Array.isArray(h2h) ? h2h.slice(0, 6) : h2h?.matches?.slice?.(0, 6) || [],
+    tableSize: Array.isArray(standings) ? standings.length : standings?.standings?.length || 18,
     lineups,
     lineupsNote: lineups
       ? 'Lineups from Highlightly (when published).'
       : 'Lineups not available yet for this match.',
     standingsRaw: standings,
+    homeRestDays: null,
+    awayRestDays: null,
+    injuries: null,
     notes,
     source: 'highlightly'
+  };
+}
+
+function pickStandingRow(standings, teamName) {
+  const list = Array.isArray(standings)
+    ? standings
+    : standings?.standings || standings?.response || standings?.data || [];
+  if (!Array.isArray(list) || !teamName) return null;
+  const want = String(teamName).toLowerCase();
+  const row = list.find((r) => {
+    const n = r.teamName || r.team?.name || r.name || '';
+    return String(n).toLowerCase().includes(want.slice(0, 6)) || want.includes(String(n).toLowerCase().slice(0, 6));
+  });
+  if (!row) return null;
+  return {
+    rank: row.rank || row.position || row.overall?.position || null,
+    points: row.points ?? row.overall?.points,
+    played: row.played ?? row.gamesPlayed ?? row.overall?.played,
+    goalDiff: row.goalDiff ?? row.goalsDiff ?? row.overall?.goalDifference,
+    goals: row.goals ?? row.goalsFor ?? row.overall?.goalsFor,
+    against: row.against ?? row.goalsAgainst ?? row.overall?.goalsAgainst,
+    name: row.teamName || row.team?.name || row.name
   };
 }
 
@@ -302,237 +341,199 @@ function summarizeGenericForm(form, teamName) {
   if (!form) return { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' };
   const seq = form.form || form.sequence || form.last5 || '';
   const sequence = typeof seq === 'string' ? seq : Array.isArray(seq) ? seq.join('') : '';
-  return { played: sequence.length, pts: 0, gf: 0, ga: 0, sequence, teamName };
-}
-
-function strengthFromContext(ctx, side) {
-  const form = side === 'home' ? ctx.homeForm : ctx.awayForm;
-  const standing = side === 'home' ? ctx.homeStanding : ctx.awayStanding;
-  let score = 0;
-  if (form?.played) {
-    score += (form.pts / Math.max(1, form.played * 3)) * 2.2;
-    const gd = (form.gf - form.ga) / Math.max(1, form.played);
-    score += clamp(gd / 2, -0.8, 0.8);
+  let pts = 0;
+  let gf = form.goalsFor ?? form.gf ?? 0;
+  let ga = form.goalsAgainst ?? form.ga ?? 0;
+  for (const ch of sequence.toUpperCase()) {
+    if (ch === 'W') pts += 3;
+    else if (ch === 'D') pts += 1;
   }
-  if (standing?.played) {
-    const rankScore = 1 - (standing.rank - 1) / Math.max(1, ctx.tableSize || 18);
-    score += rankScore * 1.4;
-    score += clamp((standing.goalDiff || 0) / 20, -0.6, 0.6);
+  return { played: sequence.length, pts, gf, ga, sequence, teamName };
+}
+
+async function loadNhlContext(match) {
+  const standingsRes = await nhlGet('standings/now', {
+    cacheKey: 'nhl-standings-now',
+    maxAgeMs: 3 * 60 * 60 * 1000
+  });
+  const rows = Array.isArray(standingsRes.data?.standings) ? standingsRes.data.standings : [];
+  const tableSize = rows.length || 32;
+
+  const findRow = (abbrev, name) => {
+    const ab = String(abbrev || '').toUpperCase();
+    const want = String(name || '').toLowerCase();
+    return (
+      rows.find((r) => String(r.teamAbbrev?.default || r.teamAbbrev || '').toUpperCase() === ab) ||
+      rows.find((r) => {
+        const n = r.teamName?.default || r.teamName || '';
+        return String(n).toLowerCase().includes(want.slice(0, 6)) || want.includes(String(n).toLowerCase().slice(0, 6));
+      }) ||
+      null
+    );
+  };
+
+  const mapStanding = (row) => {
+    if (!row) return null;
+    return {
+      rank: row.leagueSequence || null,
+      points: row.points,
+      played: row.gamesPlayed,
+      goalDiff: row.goalDifferential,
+      goals: row.goalFor,
+      against: row.goalAgainst,
+      name: row.teamName?.default || row.teamName,
+      hockey: true,
+      homePlayed: row.homeGamesPlayed,
+      homeWins: row.homeWins,
+      homePoints: row.homePoints,
+      awayPlayed: row.roadGamesPlayed,
+      awayWins: row.roadWins,
+      awayPoints: row.roadPoints,
+      l10: `${row.l10Wins || 0}-${row.l10Losses || 0}-${row.l10OtLosses || 0}`,
+      streak: row.streakCode ? `${row.streakCode}${row.streakCount || ''}` : null
+    };
+  };
+
+  const homeRow = findRow(match.homeAbbrev, match.home);
+  const awayRow = findRow(match.awayAbbrev, match.away);
+  const homeStanding = mapStanding(homeRow);
+  const awayStanding = mapStanding(awayRow);
+
+  const formFromL10 = (row) => {
+    if (!row) return { played: 0, pts: 0, gf: 0, ga: 0, sequence: '', hockey: true };
+    const w = row.l10Wins || 0;
+    const l = row.l10Losses || 0;
+    const otl = row.l10OtLosses || 0;
+    const played = row.l10GamesPlayed || w + l + otl;
+    const pts = (row.l10Points != null ? row.l10Points : w * 2 + otl) || 0;
+    const seq = `${'W'.repeat(w)}${'O'.repeat(otl)}${'L'.repeat(l)}`.slice(0, 10);
+    return {
+      played,
+      pts,
+      gf: row.l10GoalsFor || 0,
+      ga: row.l10GoalsAgainst || 0,
+      sequence: seq || row.streakCode || '',
+      hockey: true
+    };
+  };
+
+  // Club schedules for H2H + rest days
+  const homeAb = match.homeAbbrev || homeRow?.teamAbbrev?.default;
+  const awayAb = match.awayAbbrev || awayRow?.teamAbbrev?.default;
+  let h2h = [];
+  let homeRestDays = null;
+  let awayRestDays = null;
+
+  const loadClub = async (abbrev) => {
+    if (!abbrev) return [];
+    const res = await nhlGet(`club-schedule-season/${abbrev}/now`, {
+      cacheKey: `nhl-club-${abbrev}`,
+      maxAgeMs: 6 * 60 * 60 * 1000
+    });
+    return Array.isArray(res.data?.games) ? res.data.games : [];
+  };
+
+  const homeGames = await loadClub(homeAb);
+  const awayGames = await loadClub(awayAb);
+
+  const finishedHome = homeGames
+    .filter((g) => String(g.gameState || '').toUpperCase() === 'OFF')
+    .sort((a, b) => new Date(b.startTimeUTC) - new Date(a.startTimeUTC));
+  const finishedAway = awayGames
+    .filter((g) => String(g.gameState || '').toUpperCase() === 'OFF')
+    .sort((a, b) => new Date(b.startTimeUTC) - new Date(a.startTimeUTC));
+
+  if (finishedHome[0]) homeRestDays = restDays(finishedHome[0].startTimeUTC, match.kickoff);
+  if (finishedAway[0]) awayRestDays = restDays(finishedAway[0].startTimeUTC, match.kickoff);
+
+  // Prefer richer form from last 5 club games when available
+  const formFromClub = (abbr, games) => {
+    const recent = games.slice(0, 5);
+    if (!recent.length) return null;
+    let pts = 0;
+    let gf = 0;
+    let ga = 0;
+    const sequence = [];
+    for (const g of recent) {
+      const homeIs = String(g.homeTeam?.abbrev || '').toUpperCase() === String(abbr || '').toUpperCase();
+      const forG = homeIs ? g.homeTeam?.score : g.awayTeam?.score;
+      const ag = homeIs ? g.awayTeam?.score : g.homeTeam?.score;
+      if (forG == null || ag == null) continue;
+      gf += forG;
+      ga += ag;
+      if (forG > ag) {
+        pts += 2;
+        sequence.push('W');
+      } else if (forG < ag) {
+        // OT/SO loss still 1 pt if game went past regulation — unknown here; treat as L
+        pts += 0;
+        sequence.push('L');
+      } else {
+        sequence.push('D');
+      }
+    }
+    return { played: sequence.length, pts, gf, ga, sequence: sequence.join(''), hockey: true };
+  };
+
+  const homeForm = formFromClub(homeAb, finishedHome) || formFromL10(homeRow);
+  const awayForm = formFromClub(awayAb, finishedAway) || formFromL10(awayRow);
+
+  // H2H from home club schedule vs away abbrev
+  if (homeAb && awayAb) {
+    h2h = finishedHome
+      .filter((g) => {
+        const ha = String(g.homeTeam?.abbrev || '').toUpperCase();
+        const aa = String(g.awayTeam?.abbrev || '').toUpperCase();
+        const opp = String(awayAb).toUpperCase();
+        return (ha === String(homeAb).toUpperCase() && aa === opp) || (aa === String(homeAb).toUpperCase() && ha === opp);
+      })
+      .slice(0, 6)
+      .map((g) => ({
+        date: g.startTimeUTC || g.gameDate,
+        home: nhlTeamName(g.homeTeam),
+        away: nhlTeamName(g.awayTeam),
+        score:
+          g.homeTeam?.score != null && g.awayTeam?.score != null
+            ? `${g.homeTeam.score}:${g.awayTeam.score}`
+            : '?'
+      }));
   }
-  if (side === 'home') score += 0.25; // home edge
-  return score;
-}
 
-function footballCandidates(match, ctx) {
-  const hs = strengthFromContext(ctx, 'home');
-  const as = strengthFromContext(ctx, 'away');
-  const [pH, pD, pA] = softmax3(hs, (hs + as) / 2 - 0.35, as);
-
-  // Goals model from form
-  const homeG = ctx.homeForm?.played ? ctx.homeForm.gf / ctx.homeForm.played : 1.3;
-  const awayG = ctx.awayForm?.played ? ctx.awayForm.gf / ctx.awayForm.played : 1.1;
-  const homeGa = ctx.homeForm?.played ? ctx.homeForm.ga / ctx.homeForm.played : 1.2;
-  const awayGa = ctx.awayForm?.played ? ctx.awayForm.ga / ctx.awayForm.played : 1.3;
-  const expHome = clamp((homeG + awayGa) / 2, 0.4, 3.2);
-  const expAway = clamp((awayG + homeGa) / 2, 0.4, 3.0);
-  const expTotal = expHome + expAway;
-
-  // Poisson-ish approximations
-  const pOver15 = clamp(1 - Math.exp(-expTotal) * (1 + expTotal), 0.35, 0.92);
-  const pBtts = clamp(1 - Math.exp(-expHome) - Math.exp(-expAway) + Math.exp(-(expHome + expAway)), 0.28, 0.78);
-  const pHomeFh = clamp(pH * 0.72 + 0.08, 0.18, 0.62);
-
-  return [
-    {
-      market: 'Match Winner',
-      selection: match.home,
-      probability: pH,
-      reasoning: reasonWinner(match.home, ctx.homeForm, ctx.homeStanding, 'home')
-    },
-    {
-      market: 'Match Winner',
-      selection: 'Draw',
-      probability: pD,
-      reasoning: `Draw chance from relative strength (home ${hs.toFixed(2)} vs away ${as.toFixed(2)}).`
-    },
-    {
-      market: 'Match Winner',
-      selection: match.away,
-      probability: pA,
-      reasoning: reasonWinner(match.away, ctx.awayForm, ctx.awayStanding, 'away')
-    },
-    {
-      market: 'First Half',
-      selection: `${match.home} (1H)`,
-      probability: pHomeFh,
-      reasoning: `First-half lean uses home edge and form (${ctx.homeForm?.sequence || 'n/a'}).`
-    },
-    {
-      market: 'BTTS',
-      selection: 'BTTS Yes',
-      probability: pBtts,
-      reasoning: `Both teams expected goals ≈ ${expHome.toFixed(2)} / ${expAway.toFixed(2)}.`
-    },
-    {
-      market: 'BTTS',
-      selection: 'No BTTS',
-      probability: 1 - pBtts,
-      reasoning: `Clean-sheet lean from lower combined attacking output (${expTotal.toFixed(2)} xG proxy).`
-    },
-    {
-      market: 'Totals',
-      selection: 'Over 1.5',
-      probability: pOver15,
-      reasoning: `Expected total goals ≈ ${expTotal.toFixed(2)} from recent scoring rates.`
-    },
-    {
-      market: 'Totals',
-      selection: 'Under 1.5',
-      probability: 1 - pOver15,
-      reasoning: `Low-scoring lean if expected total stays near ${expTotal.toFixed(2)}.`
-    }
-  ];
-}
-
-function buildFootballMarkets(match, ctx, riskLevel, bookOdds) {
-  return pickByRisk(footballCandidates(match, ctx), riskLevel, bookOdds, match, ctx);
-}
-
-function reasonWinner(name, form, standing, side) {
-  const bits = [];
-  if (form?.sequence) bits.push(`form ${form.sequence}`);
-  if (standing?.rank) bits.push(`table #${standing.rank} (${standing.points} pts)`);
-  if (side === 'home') bits.push('home advantage');
-  if (ctxH2HHint(form)) bits.push('recent results weighted');
-  return `${name}: ${bits.join('; ') || 'limited sample — probability is model-estimated'}.`;
-}
-
-function ctxH2HHint(form) {
-  return Boolean(form?.played);
-}
-
-function basketballCandidates(match, ctx) {
-  // Use form if present; otherwise deterministic hash-based prior so we never invent "live" scores
-  const seed = hashStr(`${match.id}:${match.home}:${match.away}`);
-  const baseTotal = 220 + (seed % 25) - 8;
-  const homeShare = 0.48 + ((seed >> 3) % 10) / 100;
-  const expTotal = baseTotal;
-  const expHome = expTotal * homeShare;
-  const expAway = expTotal - expHome;
-
-  const pOver160 = clamp(1 / (1 + Math.exp(-(expTotal - 160) / 8)), 0.55, 0.95);
-  const pHomeOver80 = clamp(1 / (1 + Math.exp(-(expHome - 80) / 6)), 0.4, 0.9);
-  const pAwayOver80 = clamp(1 / (1 + Math.exp(-(expAway - 80) / 6)), 0.4, 0.9);
-
-  const formNote = ctx.homeForm?.sequence
-    ? `Form signal: ${ctx.homeForm.sequence}`
-    : 'Limited basketball form from free endpoints; totals use a transparent model prior, not invented box scores.';
-
-  return [
-    {
-      market: 'Totals',
-      selection: 'Over 160',
-      probability: pOver160,
-      reasoning: `Model expected points ≈ ${expTotal.toFixed(0)}. ${formNote}`
-    },
-    {
-      market: 'Totals',
-      selection: 'Under 160',
-      probability: 1 - pOver160,
-      reasoning: `Fade total if pace/efficiency lag; model baseline ${expTotal.toFixed(0)}.`
-    },
-    {
-      market: 'Team Totals',
-      selection: `${match.home} Over 80`,
-      probability: pHomeOver80,
-      reasoning: `Home expected ≈ ${expHome.toFixed(0)} points.`
-    },
-    {
-      market: 'Team Totals',
-      selection: `${match.away} Over 80`,
-      probability: pAwayOver80,
-      reasoning: `Away expected ≈ ${expAway.toFixed(0)} points.`
-    },
-    {
-      market: 'Team Totals',
-      selection: `${match.home} Under 80`,
-      probability: 1 - pHomeOver80,
-      reasoning: `Home under lean vs ${expHome.toFixed(0)} expected.`
-    },
-    {
-      market: 'Team Totals',
-      selection: `${match.away} Under 80`,
-      probability: 1 - pAwayOver80,
-      reasoning: `Away under lean vs ${expAway.toFixed(0)} expected.`
-    }
-  ];
-}
-
-function buildBasketballMarkets(match, ctx, riskLevel, bookOdds) {
-  return pickByRisk(basketballCandidates(match, ctx), riskLevel, bookOdds, match, ctx);
-}
-
-function esportsCandidates(match, _ctx) {
-  // Transparent prior from team-name hash — never invent live map scores.
-  const seed = hashStr(`${match.id}:${match.home}:${match.away}:${match.tournament || ''}`);
-  const homeEdge = ((seed % 21) - 10) / 100; // -0.10 .. +0.10
-  const pHome = clamp(0.5 + homeEdge + 0.02, 0.32, 0.68);
-  const pAway = 1 - pHome;
-  const pHomeMaps25 = clamp(pHome * 0.55 + 0.12, 0.22, 0.55);
-  const pOver25Maps = clamp(0.42 + ((seed >> 5) % 16) / 100, 0.35, 0.62);
-
-  const tourney = match.tournament ? ` (${match.tournament})` : '';
-  return [
-    {
-      market: 'Match Winner',
-      selection: match.home,
-      probability: pHome,
-      reasoning: `CS model prior for ${match.home}${tourney}; no live score invented.`
-    },
-    {
-      market: 'Match Winner',
-      selection: match.away,
-      probability: pAway,
-      reasoning: `CS model prior for ${match.away}${tourney}; fixtures from PandaScore only.`
-    },
-    {
-      market: 'Maps',
-      selection: `${match.home} -1.5 maps`,
-      probability: pHomeMaps25,
-      reasoning: `Map handicap lean from relative prior (${pHome.toFixed(2)} win).`
-    },
-    {
-      market: 'Maps',
-      selection: 'Over 2.5 maps',
-      probability: pOver25Maps,
-      reasoning: 'BO3/BO5 totals prior — independent of invented round scores.'
-    },
-    {
-      market: 'Maps',
-      selection: 'Under 2.5 maps',
-      probability: 1 - pOver25Maps,
-      reasoning: 'Short-series lean when favorites dominate early maps.'
-    }
-  ];
-}
-
-function buildEsportsMarkets(match, ctx, riskLevel, bookOdds) {
-  return pickByRisk(esportsCandidates(match, ctx), riskLevel, bookOdds, match, ctx);
-}
-
-function candidatesForSport(sport, match, ctx) {
-  if (sport === 'basketball') return basketballCandidates(match, ctx);
-  if (sport === 'esports') return esportsCandidates(match, ctx);
-  return footballCandidates(match, ctx);
+  return {
+    sport: 'hockey',
+    homeForm,
+    awayForm,
+    homeStanding,
+    awayStanding,
+    h2h,
+    tableSize,
+    lineups: null,
+    lineupsNote:
+      'NHL starting goalies / lineups are not in the free public schedule feed — marked unavailable.',
+    homeRestDays,
+    awayRestDays,
+    injuries: null,
+    source: 'nhlapi'
+  };
 }
 
 /**
- * How much supporting context we have (form / table / H2H / lineups).
+ * How much supporting context we have (form / table / H2H / lineups / splits / rest).
  * Thin samples get flagged; Safe/Moderate can withhold picks when data is too weak.
  */
 function assessDataConfidence(ctx) {
   if (!ctx) {
-    return { score: 0, thin: true, parts: [], formPlayed: 0, h2hCount: 0, hasTable: false, hasLineups: false };
+    return {
+      score: 0,
+      thin: true,
+      parts: [],
+      formPlayed: 0,
+      h2hCount: 0,
+      hasTable: false,
+      hasLineups: false,
+      hasSplits: false,
+      hasRest: false
+    };
   }
   const parts = [];
   let score = 0;
@@ -571,6 +572,19 @@ function assessDataConfidence(ctx) {
     score += 0.5;
     parts.push('lineups');
   }
+  const hasSplits = Boolean(
+    (ctx.homeStanding?.homePlayed && ctx.awayStanding?.awayPlayed) ||
+      (ctx.homeStanding?.homePlayed && ctx.awayStanding?.homePlayed)
+  );
+  if (hasSplits) {
+    score += 0.35;
+    parts.push('splits');
+  }
+  const hasRest = ctx.homeRestDays != null || ctx.awayRestDays != null;
+  if (hasRest) {
+    score += 0.25;
+    parts.push('rest');
+  }
   return {
     score: Math.round(score * 100) / 100,
     thin: score < 2,
@@ -578,7 +592,9 @@ function assessDataConfidence(ctx) {
     formPlayed,
     h2hCount,
     hasTable,
-    hasLineups
+    hasLineups,
+    hasSplits,
+    hasRest
   };
 }
 
@@ -592,16 +608,22 @@ function hitFriendlyWeight(candidate) {
   if (market === 'Match Winner' && sel !== 'Draw' && candidate.probability >= 0.62) return 1.1;
   if (market === 'Totals' && /Over 1\.5/i.test(sel) && candidate.probability >= 0.68) return 1.08;
   if (market === 'Totals' && /Under 1\.5/i.test(sel) && candidate.probability >= 0.6) return 1.05;
+  if (market === 'Totals' && /Over 5\.5/i.test(sel) && candidate.probability >= 0.58) return 1.06;
+  if (market === 'Totals' && /Under 5\.5/i.test(sel) && candidate.probability >= 0.55) return 1.04;
   if (market === 'BTTS' && /No BTTS/i.test(sel) && candidate.probability >= 0.58) return 1.03;
   if (market === 'First Half') return 0.9;
   if (market === 'Match Winner' && sel === 'Draw') return 0.94;
   if (market === 'Maps' && /-1\.5/i.test(sel)) return 0.88;
+  if (market === 'Puck Line') return 0.9;
   return 1;
 }
 
 function materializeSuggestion(c, match, bookOdds, data, meta = {}) {
   const modelOdds = fairOdds(c.probability);
   const book = findBookOdds(bookOdds, c);
+  const locale = meta.locale || 'en';
+  const reasoning =
+    locale === 'tr' ? c.reasoningTr || c.reasoning : c.reasoningEn || c.reasoning;
   return {
     matchId: match.id,
     matchLabel: `${match.home} vs ${match.away}`,
@@ -616,7 +638,10 @@ function materializeSuggestion(c, match, bookOdds, data, meta = {}) {
       book != null
         ? 'Bookmaker odds from The Odds API'
         : 'Bookmaker odds not available without a key — showing model fair odds only',
-    reasoning: c.reasoning,
+    reasoning,
+    reasoningTr: c.reasoningTr || c.reasoning,
+    reasoningEn: c.reasoningEn || c.reasoning,
+    whyBullets: c.whyBullets || [],
     sampleThin: data.thin,
     dataConfidence: data.score,
     dataParts: data.parts,
@@ -670,18 +695,23 @@ function filterBandCandidates(candidates, bandCfg, data, riskLevelForFill = 1) {
   return band;
 }
 
-function pickByRisk(candidates, riskLevel, bookOdds, match, ctx) {
+function pickByRisk(candidates, riskLevel, bookOdds, match, ctx, locale = 'en') {
   const bandCfg = RISK_THRESHOLDS[Number(riskLevel)] || RISK_THRESHOLDS[1];
   const data = assessDataConfidence(ctx);
   const band = filterBandCandidates(candidates, bandCfg, data, riskLevel);
-  return band.map((c) => materializeSuggestion(c, match, bookOdds, data, { riskLevel: Number(riskLevel) }));
+  return band.map((c) =>
+    materializeSuggestion(c, match, bookOdds, data, {
+      riskLevel: Number(riskLevel),
+      locale
+    })
+  );
 }
 
 /**
  * Bucket one match's market candidates into Suggested Safe / Medium / Medium-Hard / Hard.
  * Safe prefers a single highest-prob leg per match.
  */
-function bucketSuggestedBands(candidates, match, bookOdds, ctx, sport) {
+function bucketSuggestedBands(candidates, match, bookOdds, ctx, sport, locale = 'en') {
   const data = assessDataConfidence(ctx);
   const byBand = {};
   for (const id of SUGGESTED_BAND_ORDER) {
@@ -695,7 +725,8 @@ function bucketSuggestedBands(candidates, match, bookOdds, ctx, sport) {
         sport,
         riskLevel: cfg.historyRiskLevel,
         suggestedBand: id,
-        researchOnly: Boolean(cfg.research)
+        researchOnly: Boolean(cfg.research),
+        locale
       })
     );
   }
@@ -720,8 +751,13 @@ async function fetchBookOdds(match, keys) {
     return { odds: [], note: 'Bookmaker odds not available without a key — model fair odds shown.' };
   }
   try {
-    // Best-effort: soccer EPL/Bundesliga keys in Odds API
-    const sportKeys = ['soccer_germany_bundesliga', 'soccer_germany_bundesliga2', 'soccer_epl', 'basketball_nba'];
+    const sportKeys = [
+      'soccer_germany_bundesliga',
+      'soccer_germany_bundesliga2',
+      'soccer_epl',
+      'basketball_nba',
+      'icehockey_nhl'
+    ];
     for (const sk of sportKeys) {
       const res = await oddsApiGet(
         `/v4/sports/${sk}/odds?regions=eu&markets=h2h,totals&oddsFormat=decimal`,
@@ -742,7 +778,14 @@ async function fetchBookOdds(match, keys) {
       for (const bk of hit.bookmakers || []) {
         for (const m of bk.markets || []) {
           for (const o of m.outcomes || []) {
-            flat.push({ bookmaker: bk.title, market: m.key, selection: o.name, name: o.name, price: o.price, point: o.point });
+            flat.push({
+              bookmaker: bk.title,
+              market: m.key,
+              selection: o.name,
+              name: o.name,
+              price: o.price,
+              point: o.point
+            });
           }
         }
       }
@@ -758,6 +801,9 @@ async function loadAnalysisContext(match, league, keys, loc) {
   if (league.provider === 'openligadb') {
     return { ok: true, ctx: await loadOpenLigaContext(match, league) };
   }
+  if (league.provider === 'nhlapi') {
+    return { ok: true, ctx: await loadNhlContext(match) };
+  }
   if (league.provider === 'pandascore') {
     if (!keys.pandascore) {
       return { ok: false, locked: true, error: t(loc, 'lockNeedsPandascoreShort') };
@@ -765,6 +811,7 @@ async function loadAnalysisContext(match, league, keys, loc) {
     return {
       ok: true,
       ctx: {
+        sport: 'esports',
         homeForm: { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' },
         awayForm: { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' },
         homeStanding: null,
@@ -775,6 +822,9 @@ async function loadAnalysisContext(match, league, keys, loc) {
           loc === 'tr'
             ? 'CS kadro/form PandaScore ücretsiz planda sınırlı.'
             : 'CS roster/form limited on PandaScore free fixtures.',
+        homeRestDays: null,
+        awayRestDays: null,
+        injuries: null,
         source: 'pandascore',
         notes: []
       }
@@ -784,6 +834,13 @@ async function loadAnalysisContext(match, league, keys, loc) {
     return { ok: true, ctx: await loadHighlightlyContext(match, league, keys.highlightly) };
   }
   return { ok: false, locked: true, error: t(loc, 'lockNeedsHighlightlyShort') };
+}
+
+function localizeSuggestionReasoning(suggestions, locale) {
+  return suggestions.map((s) => ({
+    ...s,
+    reasoning: locale === 'tr' ? s.reasoningTr || s.reasoning : s.reasoningEn || s.reasoning
+  }));
 }
 
 async function analyzeMatch(payload, keys, _store, locale = 'tr') {
@@ -801,13 +858,10 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
 
   const book = await fetchBookOdds(match, keys);
   const sport = league.sport || match.sport || 'football';
-  let suggestions;
-  if (sport === 'basketball') suggestions = buildBasketballMarkets(match, ctx, risk.id, book.odds);
-  else if (sport === 'esports') suggestions = buildEsportsMarkets(match, ctx, risk.id, book.odds);
-  else suggestions = buildFootballMarkets(match, ctx, risk.id, book.odds);
-
-  // Attach kickoff + odds for cart combo product
-  suggestions = suggestions.map((s) => ({
+  const dataConfidence = assessDataConfidence(ctx);
+  const candidates = candidatesForSport(sport, match, ctx, { locale: loc, data: dataConfidence });
+  let suggestions = pickByRisk(candidates, risk.id, book.odds, match, ctx, loc);
+  suggestions = localizeSuggestionReasoning(suggestions, loc).map((s) => ({
     ...s,
     kickoff: match.kickoff,
     home: match.home,
@@ -816,7 +870,7 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
     cartOdds: s.oddsDisplay != null ? s.oddsDisplay : s.modelFairOdds
   }));
 
-  const dataConfidence = assessDataConfidence(ctx);
+  const strength = buildMatchStrength({ ...ctx, sport }, match);
 
   return {
     ok: true,
@@ -830,6 +884,9 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
       h2h: ctx.h2h,
       lineupsNote: ctx.lineupsNote,
       hasLineups: Boolean(ctx.lineups),
+      homeRestDays: ctx.homeRestDays,
+      awayRestDays: ctx.awayRestDays,
+      strength,
       source: ctx.source,
       notes: ctx.notes || [],
       dataConfidence: dataConfidence.score,
@@ -844,6 +901,10 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
     winRateNote: t(loc, 'winRateNote'),
     sampleThinNote: dataConfidence.thin ? t(loc, 'sampleThinNote') : null,
     injuriesNote: t(loc, 'injuriesNote'),
+    ultraNote:
+      loc === 'tr'
+        ? 'Ultra motor: Elo benzeri güç, form, tablo, H2H, iç saha/deplasman, gol oranları ve dinlenme — eksik alanlar atlanır.'
+        : 'Ultra engine: Elo-like strength, form, table, H2H, home/away splits, scoring rates, rest — missing fields skipped.',
     riskLevels: levels
   };
 }
@@ -868,8 +929,9 @@ async function analyzeMatchSuggested(match, keys, locale = 'tr') {
     sport,
     provider: match.provider || league.provider
   };
-  const candidates = candidatesForSport(sport, enrichedMatch, ctx);
-  const { byBand, data } = bucketSuggestedBands(candidates, enrichedMatch, book.odds, ctx, sport);
+  const dataPre = assessDataConfidence(ctx);
+  const candidates = candidatesForSport(sport, enrichedMatch, ctx, { locale: loc, data: dataPre });
+  const { byBand, data } = bucketSuggestedBands(candidates, enrichedMatch, book.odds, ctx, sport, loc);
   return {
     ok: true,
     match: enrichedMatch,
@@ -890,5 +952,6 @@ module.exports = {
   CART_PROB_PRESETS,
   riskLevelsForLocale,
   assessDataConfidence,
-  bucketSuggestedBands
+  bucketSuggestedBands,
+  loadNhlContext
 };

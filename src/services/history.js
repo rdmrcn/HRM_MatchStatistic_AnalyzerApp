@@ -6,10 +6,11 @@ const {
   openLigaGet,
   highlightlyGet,
   pandascoreGet,
+  nhlGet,
   seasonYearForOpenLiga
 } = require('./providers');
 const { findLeague } = require('../data/catalog');
-const { matchHasStarted } = require('./matches');
+const { matchHasStarted, nhlTeamName } = require('./matches');
 
 const RISK = {
   1: 'safe',
@@ -332,6 +333,57 @@ function mapHighlightlyResult(m) {
   };
 }
 
+async function fetchNhlMatch(leg) {
+  const day = leg.kickoff ? String(leg.kickoff).slice(0, 10) : null;
+  // Try score by kickoff day (UTC), then ±1 day for timezone edges
+  const days = [];
+  if (day) {
+    days.push(day);
+    const base = new Date(`${day}T12:00:00Z`);
+    if (!Number.isNaN(base.getTime())) {
+      const prev = new Date(base.getTime() - 86400000).toISOString().slice(0, 10);
+      const next = new Date(base.getTime() + 86400000).toISOString().slice(0, 10);
+      days.push(prev, next);
+    }
+  }
+  for (const d of days) {
+    const res = await nhlGet(`score/${d}`, {
+      cacheKey: `nhl-score-${d}`,
+      maxAgeMs: 5 * 60 * 1000
+    });
+    if (!res.ok) continue;
+    const list = Array.isArray(res.data?.games) ? res.data.games : [];
+    const hit =
+      list.find((g) => String(g.id) === String(leg.matchId)) ||
+      list.find((g) => {
+        const home = nhlTeamName(g.homeTeam).toLowerCase();
+        const away = nhlTeamName(g.awayTeam).toLowerCase();
+        return (
+          leg.home &&
+          leg.away &&
+          home.includes(String(leg.home).toLowerCase().slice(0, 6)) &&
+          away.includes(String(leg.away).toLowerCase().slice(0, 6))
+        );
+      });
+    if (!hit) continue;
+    const state = String(hit.gameState || '').toUpperCase();
+    const finished = state === 'OFF' || state === 'FINAL' || state === 'OFFICIAL';
+    const hs = hit.homeTeam?.score;
+    const as = hit.awayTeam?.score;
+    const score =
+      hs != null && as != null ? { home: Number(hs), away: Number(as) } : null;
+    return {
+      finished,
+      home: nhlTeamName(hit.homeTeam),
+      away: nhlTeamName(hit.awayTeam),
+      score,
+      scoreText: score ? `${score.home}:${score.away}` : null,
+      provider: 'nhlapi'
+    };
+  }
+  return null;
+}
+
 async function fetchPandascoreMatch(matchId, apiKey) {
   if (!apiKey) return null;
   const res = await pandascoreGet(`/csgo/matches/${encodeURIComponent(matchId)}`, apiKey);
@@ -357,6 +409,10 @@ async function fetchPandascoreMatch(matchId, apiKey) {
 
 async function fetchMatchResult(leg, keys = {}) {
   const provider = leg.provider || (leg.leagueId ? findLeague(leg.leagueId)?.league?.provider : null);
+  if (provider === 'nhlapi' || leg.sport === 'hockey' || leg.sport === 'icehockey') {
+    const r = await fetchNhlMatch(leg);
+    if (r) return r;
+  }
   if (provider === 'openligadb' || (!provider && /^\d+$/.test(String(leg.matchId || '')))) {
     const r = await fetchOpenLigaMatch(leg.matchId);
     if (r) return r;

@@ -24,7 +24,7 @@ const MESSAGES = {
     stepMatch: '4 Maç',
     stepAnalyze: '5 Analiz',
     chooseSport: 'Spor seçin',
-    chooseSportLede: 'Futbol, basketbol ve Counter-Strike majör / üst düzey turnuvalar.',
+    chooseSportLede: 'Futbol, basketbol, buz hokeyi (NHL) ve Counter-Strike majör / üst düzey turnuvalar.',
     regionsMeta: '{n} bölge',
     eventsMeta: '{n} etkinlik',
     backSport: '← Spor',
@@ -32,7 +32,8 @@ const MESSAGES = {
     backLeague: '← Lig',
     backMatches: '← Maçlar',
     countryTitle: 'Ülke / bölge',
-    countryLede: 'Alman futbolu anahtarsız (OpenLigaDB). Diğer bölgeler Highlightly anahtarı ister. CS için PandaScore anahtarı gerekir.',
+    countryLede:
+      'Alman futbolu ve NHL anahtarsız (OpenLigaDB / NHL API). Diğer bölgeler Highlightly anahtarı ister. CS için PandaScore anahtarı gerekir.',
     leagueTitle: 'Üst ligler / turnuvalar',
     leagueLede: 'Bugünkü bitmemiş maçları yüklemek için bir lig seçin.',
     matchHeading: 'Bugünün maçları',
@@ -95,16 +96,19 @@ const MESSAGES = {
     keysSaved: 'Anahtarlar yerel olarak kaydedildi.',
     signup: 'Kayıt →',
     keyFreeBox:
-      '<strong>Anahtarsız yol:</strong> OpenLigaDB, 1. Bundesliga / 2. Bundesliga / 3. Liga’yı anahtarsız besler. Sezon indirmeleri yerel önbelleğe alınır.<br/><strong>Sakatlıklar:</strong> Ücretsiz sakatlık listesi yok — her analizde belirtilir.<br/><strong>Esports:</strong> CS majörleri için PandaScore jetonu gerekir (Kurulum).',
+      '<strong>Anahtarsız yol:</strong> OpenLigaDB (Bundesliga) + NHL API (api-web.nhle.com) anahtarsız çalışır. Sezon/standings önbelleğe alınır.<br/><strong>Sakatlıklar:</strong> Ücretsiz sakatlık listesi yok — her analizde belirtilir.<br/><strong>Esports:</strong> CS majörleri için PandaScore jetonu gerekir (Kurulum).',
     lockNeedsHighlightly:
-      'Highlightly API anahtarı gerekir (Kurulum). Alman futbolu anahtarsız çalışır.',
+      'Highlightly API anahtarı gerekir (Kurulum). Alman futbolu ve NHL anahtarsız çalışır.',
     lockNeedsHighlightlyShort: 'Kilitli: bu lig için Kurulum’dan Highlightly anahtarı ekleyin.',
     lockNeedsPandascore: 'PandaScore API jetonu gerekir (Kurulum). Canlı CS skoru uydurulmaz.',
     lockNeedsPandascoreShort: 'Kilitli: CS için Kurulum’dan PandaScore jetonu ekleyin.',
     goSetup: 'Kuruluma git',
-    keyFreeVia: 'OpenLigaDB ile anahtarsız',
+    keyFreeVia: 'Anahtarsız (OpenLigaDB / NHL)',
     needsHighlightly: 'Highlightly anahtarı ister',
     needsPandascore: 'PandaScore jetonu ister',
+    ctxRest: 'Dinlenme / program',
+    ctxStrength: 'Güç (Elo)',
+    ctxWhy: 'Neden',
     lockedClickHint: 'Kilidi açmak için Kurulum’a gidin.',
     riskSafe: 'Güvenli',
     riskModerate: 'Orta',
@@ -137,7 +141,7 @@ const MESSAGES = {
     capPandaOff: 'PandaScore kapalı',
     unlockPathTitle: 'Kilidi açma yolu',
     unlockPathBody:
-      '1) Kurulum → Highlightly anahtarını yapıştırın → Test → Kaydet. 2) Maçlar’a dönün; İngiltere/İspanya/Fransa/Brezilya/Türkiye ve basketbol açılır. Almanya anahtarsız kalır. CS için PandaScore jetonu ekleyin.'
+      '1) Kurulum → Highlightly anahtarını yapıştırın → Test → Kaydet. 2) Maçlar’a dönün; İngiltere/İspanya/Fransa/Brezilya/Türkiye ve basketbol açılır. Almanya + NHL anahtarsız kalır. CS için PandaScore jetonu ekleyin.'
   },
   en: {
     brandName: 'Bet Analytics',
@@ -162,7 +166,7 @@ const MESSAGES = {
     stepMatch: '4 Match',
     stepAnalyze: '5 Analyze',
     chooseSport: 'Choose a sport',
-    chooseSportLede: 'Football, basketball, and Counter-Strike majors / top-tier events.',
+    chooseSportLede: 'Football, basketball, ice hockey (NHL), and Counter-Strike majors / top-tier events.',
     regionsMeta: '{n} regions',
     eventsMeta: '{n} events',
     backSport: '← Sport',
@@ -171,7 +175,7 @@ const MESSAGES = {
     backMatches: '← Matches',
     countryTitle: 'Country / region',
     countryLede:
-      'German football works without keys (OpenLigaDB). Other regions need a Highlightly key. CS needs a PandaScore token.',
+      'German football and NHL work without keys (OpenLigaDB / NHL API). Other regions need a Highlightly key. CS needs a PandaScore token.',
     leagueTitle: 'Top leagues / events',
     leagueLede: 'Pick a league to load today’s unfinished matches.',
     matchHeading: 'Today’s matches',
@@ -234,13 +238,13 @@ const MESSAGES = {
     keysSaved: 'Keys saved locally.',
     signup: 'Sign up →',
     keyFreeBox:
-      '<strong>Key-free path:</strong> OpenLigaDB powers 1. Bundesliga, 2. Bundesliga and 3. Liga with no key. Large season downloads are cached locally.<br/><strong>Injuries:</strong> Free injury lists are not available — the UI states this on every analysis.<br/><strong>Esports:</strong> CS majors need a PandaScore token (Setup).',
-    lockNeedsHighlightly: 'Needs a free Highlightly API key (Setup). German football works without a key.',
+      '<strong>Key-free path:</strong> OpenLigaDB (Bundesliga) + NHL API (api-web.nhle.com) work with no key. Season/standings are cached locally.<br/><strong>Injuries:</strong> Free injury lists are not available — the UI states this on every analysis.<br/><strong>Esports:</strong> CS majors need a PandaScore token (Setup).',
+    lockNeedsHighlightly: 'Needs a free Highlightly API key (Setup). German football and NHL work without a key.',
     lockNeedsHighlightlyShort: 'Locked: add Highlightly key in Setup for this league.',
     lockNeedsPandascore: 'Needs a PandaScore API token (Setup). Live CS scores are never invented.',
     lockNeedsPandascoreShort: 'Locked: add PandaScore token in Setup for CS.',
     goSetup: 'Go to Setup',
-    keyFreeVia: 'Key-free via OpenLigaDB',
+    keyFreeVia: 'Key-free (OpenLigaDB / NHL)',
     needsHighlightly: 'Needs Highlightly key',
     needsPandascore: 'Needs PandaScore token',
     lockedClickHint: 'Open Setup to unlock.',
@@ -260,6 +264,9 @@ const MESSAGES = {
     ctxLineups: 'Lineups',
     ctxInjuries: 'Injuries',
     ctxSource: 'Data source',
+    ctxRest: 'Rest / schedule',
+    ctxStrength: 'Strength (Elo)',
+    ctxWhy: 'Why',
     formEmpty: 'No recent finished sample in cache yet',
     standingEmpty: 'Standing not in season table sample',
     h2hEmpty: 'No recent H2H in season data',
@@ -275,7 +282,7 @@ const MESSAGES = {
     capPandaOff: 'PandaScore off',
     unlockPathTitle: 'How to unlock',
     unlockPathBody:
-      '1) Setup → paste Highlightly key → Test → Save. 2) Return to Matches; England/Spain/France/Brazil/Turkey and basketball unlock. Germany stays key-free. Add a PandaScore token for CS.'
+      '1) Setup → paste Highlightly key → Test → Save. 2) Return to Matches; England/Spain/France/Brazil/Turkey and basketball unlock. Germany + NHL stay key-free. Add a PandaScore token for CS.'
   }
 };
 
