@@ -2,19 +2,58 @@ const { findLeague } = require('../data/catalog');
 const { openLigaGet, highlightlyGet, oddsApiGet, seasonYearForOpenLiga } = require('./providers');
 const { t } = require('../i18n/messages');
 
+/**
+ * Win-rate-first risk bands (probability on [0,1]).
+ * Safe is the default hobby mode; Moderate is the stretch.
+ * Bold / Longshot are research / low hit-rate only — not padded into Safe.
+ */
+const RISK_THRESHOLDS = {
+  1: { min: 0.65, max: 1.01, maxItems: 3, fill: false, minDataScore: 1.5 },
+  2: { min: 0.52, max: 0.68, maxItems: 3, fill: false, minDataScore: 1.0 },
+  3: { min: 0.3, max: 0.5, maxItems: 4, fill: true, minDataScore: 0 },
+  4: { min: 0, max: 0.32, maxItems: 4, fill: true, minDataScore: 0 }
+};
+
+/** Cart “only add if probability ≥ X” presets aligned with Safe / Moderate. */
+const CART_PROB_PRESETS = {
+  off: null,
+  safe: 0.65,
+  moderate: 0.52
+};
+
 const RISK_LEVELS = [
-  { id: 1, key: 'safe', label: 'Safe', blurb: 'Highest-probability picks. Never “no risk”.' },
-  { id: 2, key: 'moderate', label: 'Moderate', blurb: 'Balanced probability vs price.' },
-  { id: 3, key: 'bold', label: 'Bold', blurb: 'Higher variance, better prices.' },
-  { id: 4, key: 'longshot', label: 'Longshot', blurb: 'Low probability, high payout.' }
+  {
+    id: 1,
+    key: 'safe',
+    label: 'Safe',
+    blurb: 'Default. Highest-confidence, win-rate-first picks. Never “no risk”.'
+  },
+  {
+    id: 2,
+    key: 'moderate',
+    label: 'Moderate',
+    blurb: 'Stretch band — still high confidence, slightly lower hit rate than Safe.'
+  },
+  {
+    id: 3,
+    key: 'bold',
+    label: 'Bold',
+    blurb: 'Low win-rate / research only — not for hobby hit-rate goals.'
+  },
+  {
+    id: 4,
+    key: 'longshot',
+    label: 'Longshot',
+    blurb: 'Very low win-rate / research only — flashy prices, few hits.'
+  }
 ];
 
 function riskLevelsForLocale(locale) {
   return [
-    { id: 1, key: 'safe', label: t(locale, 'riskSafe'), blurb: '' },
-    { id: 2, key: 'moderate', label: t(locale, 'riskModerate'), blurb: '' },
-    { id: 3, key: 'bold', label: t(locale, 'riskBold'), blurb: '' },
-    { id: 4, key: 'longshot', label: t(locale, 'riskLongshot'), blurb: '' }
+    { id: 1, key: 'safe', label: t(locale, 'riskSafe'), blurb: t(locale, 'riskSafeBlurb') },
+    { id: 2, key: 'moderate', label: t(locale, 'riskModerate'), blurb: t(locale, 'riskModerateBlurb') },
+    { id: 3, key: 'bold', label: t(locale, 'riskBold'), blurb: t(locale, 'riskBoldBlurb') },
+    { id: 4, key: 'longshot', label: t(locale, 'riskLongshot'), blurb: t(locale, 'riskLongshotBlurb') }
   ];
 }
 
@@ -287,7 +326,7 @@ function buildFootballMarkets(match, ctx, riskLevel, bookOdds) {
     }
   ];
 
-  return pickByRisk(candidates, riskLevel, bookOdds, match);
+  return pickByRisk(candidates, riskLevel, bookOdds, match, ctx);
 }
 
 function reasonWinner(name, form, standing, side) {
@@ -359,7 +398,7 @@ function buildBasketballMarkets(match, ctx, riskLevel, bookOdds) {
     }
   ];
 
-  return pickByRisk(candidates, riskLevel, bookOdds, match);
+  return pickByRisk(candidates, riskLevel, bookOdds, match, ctx);
 }
 
 function buildEsportsMarkets(match, ctx, riskLevel, bookOdds) {
@@ -405,32 +444,113 @@ function buildEsportsMarkets(match, ctx, riskLevel, bookOdds) {
     }
   ];
 
-  return pickByRisk(candidates, riskLevel, bookOdds, match);
+  return pickByRisk(candidates, riskLevel, bookOdds, match, ctx);
 }
 
-function pickByRisk(candidates, riskLevel, bookOdds, match) {
-  const sorted = [...candidates].sort((a, b) => b.probability - a.probability);
-  let band;
-  switch (riskLevel) {
-    case 1:
-      band = sorted.filter((c) => c.probability >= 0.55).slice(0, 4);
-      break;
-    case 2:
-      band = sorted.filter((c) => c.probability >= 0.42 && c.probability < 0.62).slice(0, 4);
-      break;
-    case 3:
-      band = sorted.filter((c) => c.probability >= 0.28 && c.probability < 0.48).slice(0, 4);
-      break;
-    case 4:
-      band = sorted.filter((c) => c.probability < 0.35).slice(0, 4);
-      break;
-    default:
-      band = sorted.slice(0, 4);
+/**
+ * How much supporting context we have (form / table / H2H / lineups).
+ * Thin samples get flagged; Safe/Moderate can withhold picks when data is too weak.
+ */
+function assessDataConfidence(ctx) {
+  if (!ctx) {
+    return { score: 0, thin: true, parts: [], formPlayed: 0, h2hCount: 0, hasTable: false, hasLineups: false };
   }
-  if (band.length < 3) {
-    // Ensure we always show suggestions
-    const start = clamp((riskLevel - 1) * 2, 0, Math.max(0, sorted.length - 3));
-    band = sorted.slice(start, start + 4);
+  const parts = [];
+  let score = 0;
+  const homePlayed = ctx.homeForm?.played || 0;
+  const awayPlayed = ctx.awayForm?.played || 0;
+  const formPlayed = Math.min(homePlayed, awayPlayed);
+  if (homePlayed >= 3) {
+    score += 1;
+    parts.push('homeForm');
+  } else if (homePlayed > 0) {
+    score += 0.4;
+    parts.push('homeFormThin');
+  }
+  if (awayPlayed >= 3) {
+    score += 1;
+    parts.push('awayForm');
+  } else if (awayPlayed > 0) {
+    score += 0.4;
+    parts.push('awayFormThin');
+  }
+  const hasTable = Boolean(ctx.homeStanding && ctx.awayStanding);
+  if (hasTable) {
+    score += 1;
+    parts.push('table');
+  }
+  const h2hCount = Array.isArray(ctx.h2h) ? ctx.h2h.length : 0;
+  if (h2hCount >= 2) {
+    score += 0.75;
+    parts.push('h2h');
+  } else if (h2hCount === 1) {
+    score += 0.35;
+    parts.push('h2hThin');
+  }
+  const hasLineups = Boolean(ctx.lineups || ctx.hasLineups);
+  if (hasLineups) {
+    score += 0.5;
+    parts.push('lineups');
+  }
+  return {
+    score: Math.round(score * 100) / 100,
+    thin: score < 2,
+    parts,
+    formPlayed,
+    h2hCount,
+    hasTable,
+    hasLineups
+  };
+}
+
+/**
+ * Prefer markets that are historically easier to hit when the model already agrees
+ * (strong favorite ML, clear totals). Weights only affect ranking — displayed p stays raw.
+ */
+function hitFriendlyWeight(candidate) {
+  const market = String(candidate.market || '');
+  const sel = String(candidate.selection || '');
+  if (market === 'Match Winner' && sel !== 'Draw' && candidate.probability >= 0.62) return 1.1;
+  if (market === 'Totals' && /Over 1\.5/i.test(sel) && candidate.probability >= 0.68) return 1.08;
+  if (market === 'Totals' && /Under 1\.5/i.test(sel) && candidate.probability >= 0.6) return 1.05;
+  if (market === 'BTTS' && /No BTTS/i.test(sel) && candidate.probability >= 0.58) return 1.03;
+  if (market === 'First Half') return 0.9;
+  if (market === 'Match Winner' && sel === 'Draw') return 0.94;
+  if (market === 'Maps' && /-1\.5/i.test(sel)) return 0.88;
+  return 1;
+}
+
+function pickByRisk(candidates, riskLevel, bookOdds, match, ctx) {
+  const bandCfg = RISK_THRESHOLDS[Number(riskLevel)] || RISK_THRESHOLDS[1];
+  const data = assessDataConfidence(ctx);
+  const ranked = [...candidates]
+    .map((c) => ({ ...c, rankScore: c.probability * hitFriendlyWeight(c) }))
+    .sort((a, b) => b.rankScore - a.rankScore || b.probability - a.probability);
+
+  let band = ranked.filter((c) => c.probability >= bandCfg.min && c.probability < bandCfg.max);
+
+  // Safe / Moderate: withhold when supporting data is too thin unless p is extremely high.
+  if (bandCfg.minDataScore > 0) {
+    band = band.filter((c) => {
+      if (data.score >= bandCfg.minDataScore) return true;
+      return c.probability >= 0.72;
+    });
+  }
+
+  band = band.slice(0, bandCfg.maxItems);
+
+  // Only Bold / Longshot pad with nearby candidates so research views stay populated.
+  if (bandCfg.fill && band.length < 3) {
+    const start = clamp((Number(riskLevel) - 1) * 2, 0, Math.max(0, ranked.length - 3));
+    const padded = ranked.slice(start, start + bandCfg.maxItems);
+    const seen = new Set(band.map((c) => `${c.market}|${c.selection}`));
+    for (const c of padded) {
+      const key = `${c.market}|${c.selection}`;
+      if (seen.has(key)) continue;
+      band.push(c);
+      seen.add(key);
+      if (band.length >= bandCfg.maxItems) break;
+    }
   }
 
   return band.map((c) => {
@@ -450,7 +570,10 @@ function pickByRisk(candidates, riskLevel, bookOdds, match) {
         book != null
           ? 'Bookmaker odds from The Odds API'
           : 'Bookmaker odds not available without a key — showing model fair odds only',
-      reasoning: c.reasoning
+      reasoning: c.reasoning,
+      sampleThin: data.thin,
+      dataConfidence: data.score,
+      dataParts: data.parts
     };
   });
 }
@@ -557,6 +680,8 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
     cartOdds: s.oddsDisplay != null ? s.oddsDisplay : s.modelFairOdds
   }));
 
+  const dataConfidence = assessDataConfidence(ctx);
+
   return {
     ok: true,
     match,
@@ -570,14 +695,28 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
       lineupsNote: ctx.lineupsNote,
       hasLineups: Boolean(ctx.lineups),
       source: ctx.source,
-      notes: ctx.notes || []
+      notes: ctx.notes || [],
+      dataConfidence: dataConfidence.score,
+      sampleThin: dataConfidence.thin,
+      dataParts: dataConfidence.parts
     },
     suggestions,
+    thresholds: RISK_THRESHOLDS[risk.id] || RISK_THRESHOLDS[1],
+    cartProbPresets: CART_PROB_PRESETS,
     oddsNote: book.note,
     disclaimer: t(loc, 'disclaimer'),
+    winRateNote: t(loc, 'winRateNote'),
+    sampleThinNote: dataConfidence.thin ? t(loc, 'sampleThinNote') : null,
     injuriesNote: t(loc, 'injuriesNote'),
     riskLevels: levels
   };
 }
 
-module.exports = { analyzeMatch, RISK_LEVELS, riskLevelsForLocale };
+module.exports = {
+  analyzeMatch,
+  RISK_LEVELS,
+  RISK_THRESHOLDS,
+  CART_PROB_PRESETS,
+  riskLevelsForLocale,
+  assessDataConfidence
+};

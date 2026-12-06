@@ -12,7 +12,7 @@ const I18N = {
     navProfile: 'Profil',
     navHistory: 'Geçmiş',
     navSetup: 'Kurulum',
-    sidebarDisclaimer: 'Tahmini olasılıklar. Kumar tavsiyesi değildir.',
+    sidebarDisclaimer: 'İsabet odaklı tahminler. Garanti yok. Kumar tavsiyesi değildir.',
     viewFlowTitle: 'Maçlar',
     viewFlowSub: 'Spor → ülke → lig → bugünkü maçlar',
     viewCartTitle: 'Sepet / Kombin',
@@ -94,22 +94,33 @@ const I18N = {
     noMatches: 'Bu ligde bugün bitmemiş maç yok (veya maç günü başlamadı). Daha sonra Yenile deneyin.',
     analyze: 'Analiz',
     kickoffTbd: 'Başlama saati belirsiz',
-    suggestedBets: 'Önerilen bahisler',
+    suggestedBets: 'İsabet odaklı öneriler',
     analyzing: 'Mevcut verilerle analiz ediliyor…',
-    noSuggestions: 'Bu risk bandı için öneri yok.',
+    noSuggestions: 'Bu risk bandında yeterince yüksek güvenli öneri yok — bu normal; zayıf isabetli seçim uydurulmaz.',
     add: 'Sepete ekle',
     added: 'Eklendi',
     cannotAddStarted: 'Maç başladı — sepete eklenemez.',
+    blockedByProbFilter: 'Olasılık eşiğinin altında — sepete eklenmedi.',
     bookOdds: 'Oran {n}',
     fairOdds: 'Adil {n} (model)',
+    estProb: 'Tahmini olasılık',
+    sampleThinBadge: 'İnce örneklem',
+    sampleThinNote:
+      'Uyarı: form / tablo / H2H örneği ince — olasılık daha az güvenilir; tek bir isabet “kanıt” değildir.',
+    winRateNote:
+      'Hobi başarısı = zaman içinde isabet oranı (win-per-bets), tek büyük vuruş değil. Tahminler garantisizdir.',
     cartEmpty: 'Sepet boş. Analiz ekranından bahis ekleyin.',
     cartLede:
-      'Seçimleri bir kombinde birleştirin. Herhangi bir maç başlarsa tüm sepet otomatik temizlenir.',
+      'Kısa, yüksek olasılıklı bacaklar tercih. Korele çoklu bacak varsayılan değildir. Kickoff’ta sepet temizlenir.',
     clearCart: 'Temizle',
     cartClearedStarted: 'Bir maç başladığı için tüm kombin temizlendi.',
     cartAutoClearNote: 'Kural: dahil edilen herhangi bir maç başlarsa (veya biterse) tüm sepet silinir.',
+    cartProbFilter: 'Yalnızca olasılık ≥',
+    cartProbOff: 'Kapalı',
+    cartProbSafe: 'Güvenli (≥%65)',
+    cartProbModerate: 'Orta (≥%52)',
     cartSuggestedNote:
-      'Önerilen kombin notu: yüksek olasılıklı bacaklarla kısa tutun; aynı maçtan birden fazla bacak korelasyon riskini artırır.',
+      'İsabet notu: varsayılan kısa ve yüksek olasılıklı tutun; aynı maçtan çoklu bacak veya uzun korele kombinler önerilmez.',
     remove: 'Kaldır',
     profileTitle: 'Yerel profil',
     profileLede: 'Yalnızca bu bilgisayarda saklanır. Hesap senkronu yok.',
@@ -143,6 +154,10 @@ const I18N = {
     riskModerate: 'Orta',
     riskBold: 'Cesur',
     riskLongshot: 'Uzun bahis',
+    riskSafeBlurb: 'Varsayılan · isabet odaklı yüksek güven',
+    riskModerateBlurb: 'Esnetme · hâlâ yüksek güven, Safe’ten biraz daha düşük isabet',
+    riskBoldBlurb: 'Düşük isabet / yalnızca araştırma',
+    riskLongshotBlurb: 'Çok düşük isabet / yalnızca araştırma',
     ctxHomeForm: 'Ev formu',
     ctxAwayForm: 'Deplasman formu',
     ctxHomeTable: 'Ev puan durumu',
@@ -174,7 +189,7 @@ const I18N = {
     navProfile: 'Profile',
     navHistory: 'History',
     navSetup: 'Setup',
-    sidebarDisclaimer: 'Estimated probabilities only. Not gambling advice.',
+    sidebarDisclaimer: 'Hit-rate-first estimates. No guarantees. Not gambling advice.',
     viewFlowTitle: 'Matches',
     viewFlowSub: 'Sport → country → league → today’s fixtures',
     viewCartTitle: 'Cart / Combo',
@@ -256,22 +271,33 @@ const I18N = {
     noMatches: 'No unfinished matches for today in this league (or the matchday has not started). Try Refresh later.',
     analyze: 'Analyze',
     kickoffTbd: 'Kickoff TBD',
-    suggestedBets: 'Suggested bets',
+    suggestedBets: 'Hit-rate-first suggestions',
     analyzing: 'Analyzing with available data…',
-    noSuggestions: 'No suggestions for this risk band.',
+    noSuggestions: 'No high-confidence picks in this risk band — that is expected; weak hit-rate legs are not invented.',
     add: 'Add to cart',
     added: 'Added',
     cannotAddStarted: 'Match already started — cannot add to cart.',
+    blockedByProbFilter: 'Below probability filter — not added.',
     bookOdds: 'Book {n}',
     fairOdds: 'Fair {n} (model)',
+    estProb: 'Estimated probability',
+    sampleThinBadge: 'Thin sample',
+    sampleThinNote:
+      'Warning: form / table / H2H sample is thin — probability is less trustworthy; one hit is not proof.',
+    winRateNote:
+      'Hobby success = win rate over time (wins per bets), not one big hit. Estimates are not guarantees.',
     cartEmpty: 'Cart is empty. Add bets from Analyze.',
     cartLede:
-      'Combine selections into one combo. If any included match kicks off, the whole cart clears automatically.',
+      'Prefer short, high-probability legs. Correlated multi-leg combos are not the default. Cart clears at kickoff.',
     clearCart: 'Clear',
     cartClearedStarted: 'Entire combo cleared because a match started.',
     cartAutoClearNote: 'Rule: if any included match starts (or finishes), the whole cart is cleared.',
+    cartProbFilter: 'Only add if probability ≥',
+    cartProbOff: 'Off',
+    cartProbSafe: 'Safe (≥65%)',
+    cartProbModerate: 'Moderate (≥52%)',
     cartSuggestedNote:
-      'Suggested combo note: keep it short with higher-probability legs; multiple legs from the same match raise correlation risk.',
+      'Hit-rate note: keep combos short and high-probability by default; same-match multi-legs or long correlated parlays are not recommended.',
     remove: 'Remove',
     profileTitle: 'Local profile',
     profileLede: 'Stored only on this PC. No account sync.',
@@ -305,6 +331,10 @@ const I18N = {
     riskModerate: 'Moderate',
     riskBold: 'Bold',
     riskLongshot: 'Longshot',
+    riskSafeBlurb: 'Default · hit-rate-first, high confidence',
+    riskModerateBlurb: 'Stretch · still high confidence, slightly lower hit rate than Safe',
+    riskBoldBlurb: 'Low win-rate / research only',
+    riskLongshotBlurb: 'Very low win-rate / research only',
     ctxHomeForm: 'Home form',
     ctxAwayForm: 'Away form',
     ctxHomeTable: 'Home table',
@@ -346,7 +376,9 @@ const state = {
   playPanelOpen: false,
   panel: 'sport',
   currentView: 'flow',
-  cartClearedBanner: false
+  cartClearedBanner: false,
+  /** Cart gate: null = off, 0.65 = Safe, 0.52 = Moderate */
+  cartMinProb: 0.65
 };
 
 function tr(key, vars = {}) {
@@ -417,6 +449,7 @@ async function init() {
   bindHistory();
   bindPlay();
   bindBrandLightbox();
+  bindCartProbFilter();
   await refreshMeta();
   applyStaticI18n();
   renderCapabilities();
@@ -473,6 +506,17 @@ function bindLang() {
         renderRiskScale();
         if (state.analysis) {
           document.getElementById('analyze-disclaimer').textContent = state.analysis.disclaimer || tr('sidebarDisclaimer');
+          const wr = document.getElementById('analyze-winrate');
+          if (wr) wr.textContent = state.analysis.winRateNote || tr('winRateNote');
+          const thin = document.getElementById('analyze-thin');
+          if (thin) {
+            if (state.analysis.sampleThinNote || state.analysis.context?.sampleThin) {
+              thin.textContent = state.analysis.sampleThinNote || tr('sampleThinNote');
+              thin.classList.remove('hidden');
+            } else {
+              thin.classList.add('hidden');
+            }
+          }
           renderContext(state.analysis);
           renderBets(state.analysis.suggestions || []);
         }
@@ -744,15 +788,19 @@ function renderRiskScale() {
   const el = document.getElementById('risk-scale');
   el.innerHTML = '';
   const risks = [
-    { id: 1, label: tr('riskSafe') },
-    { id: 2, label: tr('riskModerate') },
-    { id: 3, label: tr('riskBold') },
-    { id: 4, label: tr('riskLongshot') }
+    { id: 1, label: tr('riskSafe'), blurb: tr('riskSafeBlurb') },
+    { id: 2, label: tr('riskModerate'), blurb: tr('riskModerateBlurb') },
+    { id: 3, label: tr('riskBold'), blurb: tr('riskBoldBlurb') },
+    { id: 4, label: tr('riskLongshot'), blurb: tr('riskLongshotBlurb') }
   ];
   for (const r of risks) {
     const btn = document.createElement('button');
-    btn.className = `risk-btn${r.id === state.riskLevel ? ' active' : ''}`;
-    btn.innerHTML = `<span class="rlabel">${r.id}. ${escapeHtml(r.label)}</span>`;
+    const research = r.id >= 3 ? ' research' : '';
+    btn.className = `risk-btn${r.id === state.riskLevel ? ' active' : ''}${research}`;
+    btn.title = r.blurb;
+    btn.innerHTML = `<span class="rlabel">${r.id}. ${escapeHtml(r.label)}</span><span class="rblurb">${escapeHtml(
+      r.blurb
+    )}</span>`;
     btn.addEventListener('click', async () => {
       state.riskLevel = r.id;
       renderRiskScale();
@@ -766,9 +814,15 @@ async function runAnalysis() {
   const betList = document.getElementById('bet-list');
   const ctx = document.getElementById('context-grid');
   const disc = document.getElementById('analyze-disclaimer');
+  const winRate = document.getElementById('analyze-winrate');
+  const thin = document.getElementById('analyze-thin');
   const oddsNote = document.getElementById('odds-note');
   betList.innerHTML = `<div class="empty">${escapeHtml(tr('analyzing'))}</div>`;
   ctx.innerHTML = '';
+  if (thin) {
+    thin.classList.add('hidden');
+    thin.textContent = '';
+  }
   try {
     const res = await api.analyzeMatch({ match: state.selectedMatch, riskLevel: state.riskLevel });
     if (!res.ok) {
@@ -777,6 +831,15 @@ async function runAnalysis() {
     }
     state.analysis = res;
     disc.textContent = res.disclaimer;
+    if (winRate) winRate.textContent = res.winRateNote || tr('winRateNote');
+    if (thin) {
+      if (res.sampleThinNote || res.context?.sampleThin) {
+        thin.textContent = res.sampleThinNote || tr('sampleThinNote');
+        thin.classList.remove('hidden');
+      } else {
+        thin.classList.add('hidden');
+      }
+    }
     oddsNote.textContent = res.oddsNote || '';
     renderContext(res);
     renderBets(res.suggestions || []);
@@ -821,6 +884,17 @@ function h2hLine(h2h) {
     .join(' · ');
 }
 
+function suggestionProb(s) {
+  if (s.probabilityRaw != null) return Number(s.probabilityRaw);
+  if (s.probability != null) return Number(s.probability) / 100;
+  return 0;
+}
+
+function passesCartProbFilter(s) {
+  if (state.cartMinProb == null) return true;
+  return suggestionProb(s) >= state.cartMinProb;
+}
+
 function renderBets(suggestions) {
   const list = document.getElementById('bet-list');
   list.innerHTML = '';
@@ -834,14 +908,18 @@ function renderBets(suggestions) {
     row.className = 'bet-row';
     const oddsText =
       s.oddsDisplay != null ? tr('bookOdds', { n: s.oddsDisplay }) : tr('fairOdds', { n: s.modelFairOdds ?? '—' });
+    const thinBadge = s.sampleThin
+      ? `<span class="thin-badge">${escapeHtml(tr('sampleThinBadge'))}</span>`
+      : '';
     row.innerHTML = `
       <div class="bet-main">
-        <div class="market">${escapeHtml(s.market)}</div>
+        <div class="market">${escapeHtml(s.market)}${thinBadge}</div>
         <div class="selection">${escapeHtml(s.selection)}</div>
         <div class="reason">${escapeHtml(s.reasoning)}</div>
         <div class="reason" style="margin-top:0.25rem">${escapeHtml(s.oddsNote || '')}</div>
       </div>
       <div class="bet-stats">
+        <div class="prob-label">${escapeHtml(tr('estProb'))}</div>
         <div class="prob">${s.probability}%</div>
         <div class="odds">${escapeHtml(oddsText)}</div>
       </div>
@@ -853,6 +931,13 @@ function renderBets(suggestions) {
       if (matchStarted(state.selectedMatch)) {
         addBtn.textContent = tr('cannotAddStarted');
         addBtn.disabled = true;
+        return;
+      }
+      if (!passesCartProbFilter(s)) {
+        addBtn.textContent = tr('blockedByProbFilter');
+        setTimeout(() => {
+          if (!addBtn.disabled) addBtn.textContent = tr('add');
+        }, 1600);
         return;
       }
       const payload = {
@@ -1241,6 +1326,7 @@ function renderCoupon() {
         <div class="reason">${escapeHtml(b.reasoning || '')} · ${escapeHtml(formatKickoff(b.kickoff))}</div>
       </div>
       <div class="bet-stats">
+        <div class="prob-label">${escapeHtml(tr('estProb'))}</div>
         <div class="prob">${b.probability}%</div>
         <div class="odds">${escapeHtml(oddsLabel)}</div>
       </div>
@@ -1257,10 +1343,24 @@ function renderCoupon() {
   const oddsRounded = combinedOdds > 0 ? Math.round(combinedOdds * 100) / 100 : '—';
   summary.innerHTML = `
     <strong>${state.coupon.length}</strong> ${state.locale === 'tr' ? 'seçim' : 'selections'}<br/>
-    ${state.locale === 'tr' ? 'Tahmini kombin oranı' : 'Estimated combo odds'} ≈ <strong>${oddsRounded}</strong><br/>
     ${state.locale === 'tr' ? 'Naif birleşik olasılık' : 'Naive combined probability'} ≈ <strong>${(combinedProb * 100).toFixed(2)}%</strong><br/>
+    ${state.locale === 'tr' ? 'Tahmini kombin oranı' : 'Estimated combo odds'} ≈ <strong>${oddsRounded}</strong><br/>
     <span class="tiny">${escapeHtml(tr('cartSuggestedNote'))}</span>
   `;
+}
+
+function bindCartProbFilter() {
+  const sel = document.getElementById('cart-prob-filter');
+  if (!sel) return;
+  const sync = () => {
+    const v = sel.value;
+    if (v === 'safe') state.cartMinProb = 0.65;
+    else if (v === 'moderate') state.cartMinProb = 0.52;
+    else state.cartMinProb = null;
+  };
+  sel.value = state.cartMinProb == null ? 'off' : state.cartMinProb >= 0.64 ? 'safe' : 'moderate';
+  sel.addEventListener('change', sync);
+  sync();
 }
 
 function bindSetup() {

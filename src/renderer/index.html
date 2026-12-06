@@ -109,9 +109,11 @@
           </div>
 
           <div class="disclaimer" id="analyze-disclaimer"></div>
+          <p class="winrate-note" id="analyze-winrate" data-i18n="winRateNote"></p>
+          <div class="thin-warn hidden" id="analyze-thin"></div>
           <div class="context-grid" id="context-grid"></div>
           <div class="row-between" style="margin-top:1.25rem">
-            <h3 data-i18n="suggestedBets">Önerilen bahisler</h3>
+            <h3 data-i18n="suggestedBets">İsabet odaklı öneriler</h3>
             <span class="muted tiny" id="odds-note"></span>
           </div>
           <div class="bet-list" id="bet-list"></div>
@@ -120,11 +122,19 @@
 
       <section id="view-coupon" class="view">
         <div class="row-between">
-          <p class="lede" data-i18n="cartLede">Seçimleri bir kombinde birleştirin.</p>
+          <p class="lede" data-i18n="cartLede">Kısa, yüksek olasılıklı bacaklar tercih.</p>
           <div class="btn-row">
             <button class="btn primary" id="btn-play-coupon" data-i18n="playWillPlay">Oynayacağım</button>
             <button class="btn ghost danger" id="btn-clear-coupon" data-i18n="clearCart">Temizle</button>
           </div>
+        </div>
+        <div class="cart-filter-row">
+          <label for="cart-prob-filter"><span data-i18n="cartProbFilter">Yalnızca olasılık ≥</span></label>
+          <select id="cart-prob-filter">
+            <option value="safe" data-i18n="cartProbSafe">Güvenli (≥%65)</option>
+            <option value="moderate" data-i18n="cartProbModerate">Orta (≥%52)</option>
+            <option value="off" data-i18n="cartProbOff">Kapalı</option>
+          </select>
         </div>
         <p id="cart-autoclear-note" class="tiny scoreboard-note" data-i18n="cartAutoClearNote"></p>
         <div id="cart-cleared-banner" class="lock-banner hidden"></div>
