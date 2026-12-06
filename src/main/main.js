@@ -6,9 +6,10 @@ const { registerIpc } = require('./ipc');
 const store = new Store({
   name: 'bet-analytics-config',
   defaults: {
-    profile: { displayName: 'Analyst', homeCountry: 'Germany' },
-    apiKeys: { highlightly: '', oddsApi: '' },
+    profile: { displayName: 'Reha', homeCountry: 'Turkey' },
+    apiKeys: { highlightly: '', oddsApi: '', pandascore: '' },
     coupon: [],
+    locale: 'tr',
     cacheMeta: {}
   }
 });
@@ -21,7 +22,7 @@ function createWindow() {
     height: 860,
     minWidth: 1024,
     minHeight: 700,
-    backgroundColor: '#0b1220',
+    backgroundColor: '#1a1c1a',
     title: 'Bet Analytics',
     show: false,
     webPreferences: {

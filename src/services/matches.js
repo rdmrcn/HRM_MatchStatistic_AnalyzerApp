@@ -1,5 +1,11 @@
-const { findLeague } = require('../data/catalog');
-const { openLigaGet, highlightlyGet, todayIso, seasonYearForOpenLiga } = require('./providers');
+const { findLeague, highlightlyUnlockProbeShape } = require('../data/catalog');
+const {
+  openLigaGet,
+  highlightlyGet,
+  pandascoreGet,
+  todayIso,
+  seasonYearForOpenLiga
+} = require('./providers');
 
 function isFinishedOpenLiga(match) {
   if (match.matchIsFinished === true) return true;
@@ -10,6 +16,7 @@ function isFinishedOpenLiga(match) {
 function mapOpenLigaMatch(m, league) {
   const kickoff = m.matchDateTimeUTC || m.matchDateTime;
   const finished = isFinishedOpenLiga(m);
+  const started = !finished && kickoff && new Date(kickoff).getTime() <= Date.now();
   return {
     id: String(m.matchID),
     leagueId: league.id,
@@ -21,10 +28,14 @@ function mapOpenLigaMatch(m, league) {
     awayId: m.team2?.teamId,
     kickoff,
     finished,
+    started: Boolean(started),
+    notStarted: !finished && !started,
     score:
       finished && (m.matchResults || []).length
         ? (() => {
-            const end = (m.matchResults || []).find((r) => r.resultTypeID === 2) || m.matchResults[m.matchResults.length - 1];
+            const end =
+              (m.matchResults || []).find((r) => r.resultTypeID === 2) ||
+              m.matchResults[m.matchResults.length - 1];
             return end ? `${end.pointsTeam1}:${end.pointsTeam2}` : null;
           })()
         : null,
@@ -46,13 +57,11 @@ function sameLocalDay(iso, dayIso) {
 async function getOpenLigaToday(league) {
   const season = seasonYearForOpenLiga();
   const shortcut = league.shortcut;
-  // Cache full season — large download (esp. PL community)
   const seasonRes = await openLigaGet(`getmatchdata/${shortcut}/${season}`, {
     cacheKey: `oldb-season-${shortcut}-${season}`,
     maxAgeMs: 6 * 60 * 60 * 1000
   });
   if (!seasonRes.ok) {
-    // Fallback: current matchday endpoint without season
     const cur = await openLigaGet(`getmatchdata/${shortcut}`, {
       cacheKey: `oldb-current-${shortcut}`,
       maxAgeMs: 15 * 60 * 1000
@@ -70,7 +79,6 @@ async function getOpenLigaToday(league) {
     .map((m) => mapOpenLigaMatch(m, league))
     .filter((m) => !m.finished && sameLocalDay(m.kickoff, day));
 
-  // If nothing today, also try "current" matchday unfinished (timezone edge cases)
   if (matches.length === 0) {
     const cur = await openLigaGet(`getmatchdata/${shortcut}`, {
       cacheKey: `oldb-current-${shortcut}`,
@@ -80,7 +88,6 @@ async function getOpenLigaToday(league) {
       matches = (Array.isArray(cur.data) ? cur.data : [])
         .map((m) => mapOpenLigaMatch(m, league))
         .filter((m) => !m.finished);
-      // Prefer today's; if current matchday has future fixtures, keep all unfinished from current MD
       const todayOnly = matches.filter((m) => sameLocalDay(m.kickoff, day));
       if (todayOnly.length) matches = todayOnly;
     }
@@ -95,14 +102,63 @@ async function getOpenLigaToday(league) {
   };
 }
 
+const FINISHED_STATES = new Set([
+  'finished',
+  'finished after penalties',
+  'finished after extra time',
+  'awarded',
+  'cancelled',
+  'canceled',
+  'postponed',
+  'abandoned',
+  'ft',
+  'aet',
+  'pen',
+  'wo'
+]);
+
+const LIVE_STATES = new Set([
+  'first half',
+  'second half',
+  'half time',
+  'extra time',
+  'break time',
+  'penalties',
+  'suspended',
+  'interrupted',
+  'in progress',
+  'live',
+  '1h',
+  '2h',
+  'ht',
+  'et'
+]);
+
+function highlightlyState(m) {
+  return (
+    m.state?.description ||
+    m.status?.long ||
+    m.status?.short ||
+    m.status ||
+    m.fixture?.status?.long ||
+    m.fixture?.status?.short ||
+    ''
+  )
+    .toString()
+    .toLowerCase()
+    .trim();
+}
+
 function mapHighlightlyMatch(m, league) {
   const home = m.homeTeam?.name || m.home?.name || m.teams?.home?.name || m.home_team || 'Home';
   const away = m.awayTeam?.name || m.away?.name || m.teams?.away?.name || m.away_team || 'Away';
   const kickoff = m.date || m.startTime || m.kickoff || m.utcDate || m.fixture?.date;
-  const status = (m.status || m.state || m.fixture?.status?.short || '').toString().toLowerCase();
-  const finished = ['ft', 'finished', 'aet', 'pen', 'cancelled', 'canceled', 'postponed', 'wo'].some((s) =>
-    status.includes(s)
-  );
+  const status = highlightlyState(m);
+  const finished = FINISHED_STATES.has(status) || [...FINISHED_STATES].some((s) => status.includes(s));
+  const live = LIVE_STATES.has(status) || [...LIVE_STATES].some((s) => status.includes(s));
+  const kickoffMs = kickoff ? new Date(kickoff).getTime() : NaN;
+  const started = finished || live || (!Number.isNaN(kickoffMs) && kickoffMs <= Date.now() && status !== 'not started' && status !== 'to be announced');
+  const score = m.state?.score?.current || m.score?.fulltime || null;
   return {
     id: String(m.id || m.matchId || m.fixture?.id || `${home}-${away}-${kickoff}`),
     leagueId: league.id,
@@ -112,33 +168,72 @@ function mapHighlightlyMatch(m, league) {
     away,
     kickoff,
     finished,
-    score: null,
-    provider: 'highlightly'
+    started: Boolean(started && !finished) || finished,
+    notStarted: !finished && !live && (status === 'not started' || status === 'to be announced' || (!live && !finished && kickoffMs > Date.now())),
+    score,
+    provider: 'highlightly',
+    state: status
   };
 }
 
+/**
+ * Fixed non-Germany path: Highlightly requires a primary filter.
+ * Query by leagueName + date + timezone (Europe/Istanbul) instead of
+ * fetching the whole day and fuzzy-matching JSON (which left leagues empty/failing).
+ */
 async function getHighlightlyToday(league, apiKey) {
   const day = todayIso();
   const host = (league.sport || 'football') === 'basketball' ? 'basketball.highlightly.net' : 'soccer.highlightly.net';
-  const paths = [
-    `/matches?date=${day}`,
-    `/fixtures?date=${day}`
-  ];
+  const leagueName = league.highlightlyName || league.name;
+  const params = new URLSearchParams({
+    leagueName,
+    date: day,
+    timezone: 'Europe/Istanbul',
+    limit: '100'
+  });
+  if (league.countryCode) params.set('countryCode', league.countryCode);
+
+  const paths = [`/matches?${params.toString()}`];
+  // Fallback without countryCode if first fails empty — still league-scoped
+  if (league.countryCode) {
+    const p2 = new URLSearchParams({
+      leagueName,
+      date: day,
+      timezone: 'Europe/Istanbul',
+      limit: '100'
+    });
+    paths.push(`/matches?${p2.toString()}`);
+  }
+
   let lastErr = null;
   for (const p of paths) {
     const res = await highlightlyGet(host, p, apiKey);
     if (!res.ok) {
       lastErr = res.error;
+      if (res.locked) {
+        return { ok: false, locked: true, error: res.error, matches: [], probe: highlightlyUnlockProbeShape(league.id) };
+      }
       continue;
     }
     const list = normalizeHighlightlyList(res.data);
-    const filtered = list
-      .filter((m) => matchBelongsToLeague(m, league))
+    const mapped = list
       .map((m) => mapHighlightlyMatch(m, league))
       .filter((m) => !m.finished);
-    return { ok: true, matches: filtered, source: 'highlightly', day };
+    return {
+      ok: true,
+      matches: mapped,
+      source: 'highlightly',
+      day,
+      query: `https://${host}${p}`,
+      rawCount: list.length
+    };
   }
-  return { ok: false, error: lastErr || 'Highlightly fixtures unavailable', matches: [] };
+  return {
+    ok: false,
+    error: lastErr || 'Highlightly fixtures unavailable',
+    matches: [],
+    probe: highlightlyUnlockProbeShape(league.id)
+  };
 }
 
 function normalizeHighlightlyList(data) {
@@ -151,18 +246,97 @@ function normalizeHighlightlyList(data) {
   return [];
 }
 
-function matchBelongsToLeague(m, league) {
-  const hay = JSON.stringify(m).toLowerCase();
-  const needles = [
-    league.name.toLowerCase(),
-    (league.highlightlyId || '').replace(/-/g, ' '),
-    league.highlightlyId
-  ].filter(Boolean);
-  // NBA conference filters: keep all NBA when id starts with nba
-  if (league.id === 'nba' || league.id === 'nba-east' || league.id === 'nba-west') {
-    return hay.includes('nba') || true;
+function csFilterMatch(m, filter) {
+  const hay = [
+    m.league?.name,
+    m.serie?.name,
+    m.tournament?.name,
+    m.name,
+    m.slug
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  switch (filter) {
+    case 'major':
+      return /\bmajor\b|pgl major|blast\.tv major|perfect world shanghai|copenhagen major|paris major|rio major|stockholm major|berlin major|katowice major/.test(
+        hay
+      );
+    case 'blast':
+      return /blast/.test(hay);
+    case 'esl-iem':
+      return /\besl\b|\biem\b|intel extreme|pro league/.test(hay);
+    case 'top':
+    default:
+      return /major|blast|esl|iem|cct|champions|premier|katowice|cologne|dallas|pro league/.test(hay) || true;
   }
-  return needles.some((n) => n && hay.includes(String(n).toLowerCase()));
+}
+
+function mapPandascoreMatch(m, league) {
+  const opponents = m.opponents || [];
+  const home = opponents[0]?.opponent?.name || m.name?.split(' vs ')[0] || 'Team A';
+  const away = opponents[1]?.opponent?.name || m.name?.split(' vs ')[1] || 'Team B';
+  const kickoff = m.scheduled_at || m.begin_at || m.original_scheduled_at;
+  const status = (m.status || '').toLowerCase();
+  const finished = status === 'finished' || status === 'canceled' || status === 'cancelled' || m.forfeit === true;
+  const started = status === 'running' || finished || (kickoff && new Date(kickoff).getTime() <= Date.now() && status !== 'not_started');
+  return {
+    id: String(m.id),
+    leagueId: league.id,
+    leagueName: league.name,
+    sport: 'esports',
+    game: 'csgo',
+    home,
+    away,
+    kickoff,
+    finished,
+    started: Boolean(started),
+    notStarted: status === 'not_started' || (!finished && !started),
+    score: m.results ? m.results.map((r) => r.score).join(':') : null,
+    provider: 'pandascore',
+    tournament: m.tournament?.name || m.league?.name || null,
+    state: status
+  };
+}
+
+async function getPandascoreToday(league, apiKey) {
+  if (!apiKey) {
+    return {
+      ok: false,
+      locked: true,
+      error: 'Locked: add PandaScore token in Setup for CS.',
+      matches: []
+    };
+  }
+  const day = todayIso();
+  const res = await pandascoreGet('/csgo/matches/upcoming?per_page=100&sort=begin_at', apiKey);
+  if (!res.ok) {
+    return { ok: false, locked: res.locked, error: res.error, matches: [] };
+  }
+  const list = Array.isArray(res.data) ? res.data : [];
+  let matches = list
+    .filter((m) => csFilterMatch(m, league.filter || 'top'))
+    .map((m) => mapPandascoreMatch(m, league))
+    .filter((m) => !m.finished);
+
+  // Prefer today's (Europe/Istanbul local day); if empty keep upcoming unfinished for majors window
+  const todayOnly = matches.filter((m) => sameLocalDay(m.kickoff, day));
+  if (todayOnly.length) matches = todayOnly;
+
+  // Also pull running so "unfinished" includes live (but cart will reject started)
+  const running = await pandascoreGet('/csgo/matches/running?per_page=50', apiKey);
+  if (running.ok && Array.isArray(running.data)) {
+    const live = running.data
+      .filter((m) => csFilterMatch(m, league.filter || 'top'))
+      .map((m) => mapPandascoreMatch(m, league));
+    const ids = new Set(matches.map((x) => x.id));
+    for (const m of live) {
+      if (!ids.has(m.id)) matches.push(m);
+    }
+  }
+
+  return { ok: true, matches, source: 'pandascore', day };
 }
 
 async function getTodayMatches(leagueId, keys) {
@@ -174,16 +348,38 @@ async function getTodayMatches(leagueId, keys) {
     return getOpenLigaToday(league);
   }
 
+  if (league.provider === 'pandascore') {
+    return getPandascoreToday(league, keys.pandascore);
+  }
+
   if (!keys.highlightly) {
     return {
       ok: false,
       locked: true,
       error: 'Locked: add Highlightly key in Setup for this league.',
-      matches: []
+      matches: [],
+      probe: highlightlyUnlockProbeShape(leagueId)
     };
   }
 
   return getHighlightlyToday(league, keys.highlightly);
 }
 
-module.exports = { getTodayMatches, getOpenLigaToday };
+function matchHasStarted(match) {
+  if (!match) return true;
+  if (match.finished || match.started) return true;
+  if (match.notStarted === false) return true;
+  if (!match.kickoff) return false;
+  const t = new Date(match.kickoff).getTime();
+  if (Number.isNaN(t)) return false;
+  return t <= Date.now();
+}
+
+module.exports = {
+  getTodayMatches,
+  getOpenLigaToday,
+  getHighlightlyToday,
+  getPandascoreToday,
+  matchHasStarted,
+  highlightlyUnlockProbeShape
+};

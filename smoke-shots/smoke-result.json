@@ -5,30 +5,12 @@
       "country",
       "league"
     ],
-    "matchStatus": "2 unfinished match(es) · source openligadb",
-    "matchCount": 2
+    "matchStatus": "1 bitmemiş maç · openligadb",
+    "matchCount": 1
   },
-  "matches": {
+  "bl1": {
     "ok": true,
     "matches": [
-      {
-        "id": "83262",
-        "leagueId": "bl1",
-        "leagueName": "1. Bundesliga",
-        "sport": "football",
-        "home": "FC Schalke 04",
-        "away": "Borussia Dortmund",
-        "homeId": 9,
-        "awayId": 7,
-        "kickoff": "2026-12-06T14:30:00Z",
-        "finished": false,
-        "score": null,
-        "provider": "openligadb",
-        "rawHint": {
-          "group": "12. Spieltag",
-          "location": "Veltins Arena"
-        }
-      },
       {
         "id": "83263",
         "leagueId": "bl1",
@@ -40,6 +22,8 @@
         "awayId": 16,
         "kickoff": "2026-12-06T16:30:00Z",
         "finished": false,
+        "started": true,
+        "notStarted": false,
         "score": null,
         "provider": "openligadb",
         "rawHint": {
@@ -51,5 +35,37 @@
     "source": "openligadb-cache",
     "season": 2026,
     "day": "2026-12-06"
+  },
+  "eng": {
+    "ok": false,
+    "locked": true,
+    "error": "Locked: add Highlightly key in Setup for this league.",
+    "matches": [],
+    "probe": {
+      "ok": true,
+      "lockedWithoutKey": true,
+      "method": "GET",
+      "url": "https://soccer.highlightly.net/matches?leagueName=Premier%20League&date=2026-12-06&timezone=Europe%2FIstanbul&limit=100",
+      "headers": {
+        "x-rapidapi-key": "<HIGHLIGHTLY_KEY>"
+      },
+      "notes": "Primary filters: leagueName + date (+ timezone). Without a key the provider returns locked; German OpenLigaDB stays key-free."
+    }
+  },
+  "cs": {
+    "ok": false,
+    "locked": true,
+    "error": "Locked: add PandaScore token in Setup for CS.",
+    "matches": []
+  },
+  "probe": {
+    "ok": true,
+    "lockedWithoutKey": true,
+    "method": "GET",
+    "url": "https://soccer.highlightly.net/matches?leagueName=Premier%20League&date=2026-12-06&timezone=Europe%2FIstanbul&limit=100",
+    "headers": {
+      "x-rapidapi-key": "<HIGHLIGHTLY_KEY>"
+    },
+    "notes": "Primary filters: leagueName + date (+ timezone). Without a key the provider returns locked; German OpenLigaDB stays key-free."
   }
 }

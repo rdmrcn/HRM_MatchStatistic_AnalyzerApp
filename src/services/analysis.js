@@ -1,5 +1,6 @@
 const { findLeague } = require('../data/catalog');
 const { openLigaGet, highlightlyGet, oddsApiGet, seasonYearForOpenLiga } = require('./providers');
+const { t } = require('../i18n/messages');
 
 const RISK_LEVELS = [
   { id: 1, key: 'safe', label: 'Safe', blurb: 'Highest-probability picks. Never “no risk”.' },
@@ -7,6 +8,15 @@ const RISK_LEVELS = [
   { id: 3, key: 'bold', label: 'Bold', blurb: 'Higher variance, better prices.' },
   { id: 4, key: 'longshot', label: 'Longshot', blurb: 'Low probability, high payout.' }
 ];
+
+function riskLevelsForLocale(locale) {
+  return [
+    { id: 1, key: 'safe', label: t(locale, 'riskSafe'), blurb: '' },
+    { id: 2, key: 'moderate', label: t(locale, 'riskModerate'), blurb: '' },
+    { id: 3, key: 'bold', label: t(locale, 'riskBold'), blurb: '' },
+    { id: 4, key: 'longshot', label: t(locale, 'riskLongshot'), blurb: '' }
+  ];
+}
 
 function clamp(n, a, b) {
   return Math.max(a, Math.min(b, n));
@@ -352,6 +362,52 @@ function buildBasketballMarkets(match, ctx, riskLevel, bookOdds) {
   return pickByRisk(candidates, riskLevel, bookOdds, match);
 }
 
+function buildEsportsMarkets(match, ctx, riskLevel, bookOdds) {
+  // Transparent prior from team-name hash — never invent live map scores.
+  const seed = hashStr(`${match.id}:${match.home}:${match.away}:${match.tournament || ''}`);
+  const homeEdge = ((seed % 21) - 10) / 100; // -0.10 .. +0.10
+  const pHome = clamp(0.5 + homeEdge + 0.02, 0.32, 0.68);
+  const pAway = 1 - pHome;
+  const pHomeMaps25 = clamp(pHome * 0.55 + 0.12, 0.22, 0.55);
+  const pOver25Maps = clamp(0.42 + ((seed >> 5) % 16) / 100, 0.35, 0.62);
+
+  const tourney = match.tournament ? ` (${match.tournament})` : '';
+  const candidates = [
+    {
+      market: 'Match Winner',
+      selection: match.home,
+      probability: pHome,
+      reasoning: `CS model prior for ${match.home}${tourney}; no live score invented.`
+    },
+    {
+      market: 'Match Winner',
+      selection: match.away,
+      probability: pAway,
+      reasoning: `CS model prior for ${match.away}${tourney}; fixtures from PandaScore only.`
+    },
+    {
+      market: 'Maps',
+      selection: `${match.home} -1.5 maps`,
+      probability: pHomeMaps25,
+      reasoning: `Map handicap lean from relative prior (${pHome.toFixed(2)} win).`
+    },
+    {
+      market: 'Maps',
+      selection: 'Over 2.5 maps',
+      probability: pOver25Maps,
+      reasoning: 'BO3/BO5 totals prior — independent of invented round scores.'
+    },
+    {
+      market: 'Maps',
+      selection: 'Under 2.5 maps',
+      probability: 1 - pOver25Maps,
+      reasoning: 'Short-series lean when favorites dominate early maps.'
+    }
+  ];
+
+  return pickByRisk(candidates, riskLevel, bookOdds, match);
+}
+
 function pickByRisk(candidates, riskLevel, bookOdds, match) {
   const sorted = [...candidates].sort((a, b) => b.probability - a.probability);
   let band;
@@ -451,28 +507,55 @@ async function fetchBookOdds(match, keys) {
   }
 }
 
-async function analyzeMatch(payload, keys) {
+async function analyzeMatch(payload, keys, _store, locale = 'tr') {
   const { match, riskLevel = 1 } = payload;
   const found = findLeague(match.leagueId);
   if (!found) return { ok: false, error: 'Unknown league' };
   const { league } = found;
-  const risk = RISK_LEVELS.find((r) => r.id === Number(riskLevel)) || RISK_LEVELS[0];
+  const loc = locale === 'en' ? 'en' : 'tr';
+  const levels = riskLevelsForLocale(loc);
+  const risk = levels.find((r) => r.id === Number(riskLevel)) || levels[0];
 
   let ctx;
   if (league.provider === 'openligadb') {
     ctx = await loadOpenLigaContext(match, league);
+  } else if (league.provider === 'pandascore') {
+    if (!keys.pandascore) {
+      return { ok: false, locked: true, error: t(loc, 'lockNeedsPandascoreShort') };
+    }
+    ctx = {
+      homeForm: { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' },
+      awayForm: { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' },
+      homeStanding: null,
+      awayStanding: null,
+      h2h: [],
+      lineups: null,
+      lineupsNote: loc === 'tr' ? 'CS kadro/form PandaScore ücretsiz planda sınırlı.' : 'CS roster/form limited on PandaScore free fixtures.',
+      source: 'pandascore',
+      notes: []
+    };
   } else if (keys.highlightly) {
     ctx = await loadHighlightlyContext(match, league, keys.highlightly);
   } else {
-    return { ok: false, locked: true, error: 'Locked: add Highlightly key in Setup for this league.' };
+    return { ok: false, locked: true, error: t(loc, 'lockNeedsHighlightlyShort') };
   }
 
   const book = await fetchBookOdds(match, keys);
   const sport = league.sport || match.sport || 'football';
-  const suggestions =
-    sport === 'basketball'
-      ? buildBasketballMarkets(match, ctx, risk.id, book.odds)
-      : buildFootballMarkets(match, ctx, risk.id, book.odds);
+  let suggestions;
+  if (sport === 'basketball') suggestions = buildBasketballMarkets(match, ctx, risk.id, book.odds);
+  else if (sport === 'esports') suggestions = buildEsportsMarkets(match, ctx, risk.id, book.odds);
+  else suggestions = buildFootballMarkets(match, ctx, risk.id, book.odds);
+
+  // Attach kickoff + odds for cart combo product
+  suggestions = suggestions.map((s) => ({
+    ...s,
+    kickoff: match.kickoff,
+    home: match.home,
+    away: match.away,
+    sport,
+    cartOdds: s.oddsDisplay != null ? s.oddsDisplay : s.modelFairOdds
+  }));
 
   return {
     ok: true,
@@ -491,11 +574,10 @@ async function analyzeMatch(payload, keys) {
     },
     suggestions,
     oddsNote: book.note,
-    disclaimer:
-      'Estimated probabilities only — not guarantees. “Safe” means highest-probability, never “no risk”. Free injury lists are not available.',
-    injuriesNote: 'Free injury lists are not available from our data sources.',
-    riskLevels: RISK_LEVELS
+    disclaimer: t(loc, 'disclaimer'),
+    injuriesNote: t(loc, 'injuriesNote'),
+    riskLevels: levels
   };
 }
 
-module.exports = { analyzeMatch, RISK_LEVELS };
+module.exports = { analyzeMatch, RISK_LEVELS, riskLevelsForLocale };

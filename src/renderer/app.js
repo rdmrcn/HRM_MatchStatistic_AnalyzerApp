@@ -1,6 +1,232 @@
 /* global api */
 
+const I18N = {
+  tr: {
+    brandName: 'Bet Analytics',
+    brandSub: 'Maç istihbaratı',
+    navMatches: 'Maçlar',
+    navCart: 'Sepet / Kombin',
+    navProfile: 'Profil',
+    navSetup: 'Kurulum',
+    sidebarDisclaimer: 'Tahmini olasılıklar. Kumar tavsiyesi değildir.',
+    viewFlowTitle: 'Maçlar',
+    viewFlowSub: 'Spor → ülke → lig → bugünkü maçlar',
+    viewCartTitle: 'Sepet / Kombin',
+    viewCartSub: 'Başlamamış maçlardan seçilen bahisler',
+    viewProfileTitle: 'Profil',
+    viewProfileSub: 'Bu bilgisayardaki yerel kullanıcı alanı',
+    viewSetupTitle: 'Kurulum',
+    viewSetupSub: 'API anahtarları ve veri kaynakları',
+    stepSport: '1 Spor',
+    stepCountry: '2 Ülke',
+    stepLeague: '3 Lig',
+    stepMatch: '4 Maç',
+    stepAnalyze: '5 Analiz',
+    chooseSport: 'Spor seçin',
+    chooseSportLede: 'Futbol, basketbol ve Counter-Strike majör / üst düzey turnuvalar.',
+    regionsMeta: '{n} bölge',
+    eventsMeta: '{n} etkinlik',
+    backSport: '← Spor',
+    backCountry: '← Ülke',
+    backLeague: '← Lig',
+    backMatches: '← Maçlar',
+    countryTitle: 'Ülke / bölge',
+    countryLede:
+      'Alman futbolu anahtarsız (OpenLigaDB). Diğer bölgeler Highlightly anahtarı ister. CS için PandaScore jetonu gerekir.',
+    leagueTitle: 'Üst ligler / turnuvalar',
+    leagueLede: 'Bugünkü bitmemiş maçları yüklemek için bir lig seçin.',
+    matchHeading: 'Bugünün maçları',
+    matchSub: 'Yalnızca bitmemiş / başlamamış fikstürler.',
+    refresh: 'Yenile',
+    loadingMatches: 'Bugünün bitmemiş maçları yükleniyor…',
+    matchesCount: '{n} bitmemiş maç{src}',
+    noMatches: 'Bu ligde bugün bitmemiş maç yok (veya maç günü başlamadı). Daha sonra Yenile deneyin.',
+    analyze: 'Analiz',
+    kickoffTbd: 'Başlama saati belirsiz',
+    suggestedBets: 'Önerilen bahisler',
+    analyzing: 'Mevcut verilerle analiz ediliyor…',
+    noSuggestions: 'Bu risk bandı için öneri yok.',
+    add: 'Sepete ekle',
+    added: 'Eklendi',
+    cannotAddStarted: 'Maç başladı — sepete eklenemez.',
+    bookOdds: 'Oran {n}',
+    fairOdds: 'Adil {n} (model)',
+    cartEmpty: 'Sepet boş. Analiz ekranından bahis ekleyin.',
+    cartLede:
+      'Seçimleri bir kombinde birleştirin. Herhangi bir maç başlarsa tüm sepet otomatik temizlenir.',
+    clearCart: 'Temizle',
+    cartClearedStarted: 'Bir maç başladığı için tüm kombin temizlendi.',
+    cartAutoClearNote: 'Kural: dahil edilen herhangi bir maç başlarsa (veya biterse) tüm sepet silinir.',
+    cartSuggestedNote:
+      'Önerilen kombin notu: yüksek olasılıklı bacaklarla kısa tutun; aynı maçtan birden fazla bacak korelasyon riskini artırır.',
+    remove: 'Kaldır',
+    profileTitle: 'Yerel profil',
+    profileLede: 'Yalnızca bu bilgisayarda saklanır. Hesap senkronu yok.',
+    displayName: 'Görünen ad',
+    homeCountry: 'Ülke odağı',
+    saveProfile: 'Profili kaydet',
+    profileSaved: 'Profil bu PC’de kaydedildi.',
+    setupTitle: 'API anahtarları',
+    setupLede:
+      'Anahtarlar yalnızca bu makinedeki yerel depoda kalır. Anahtar yoksa kilitli ligler kilitli kalır — canlı skor uydurulmaz.',
+    highlightlyBlurb:
+      'Ücretsiz Basic: günde 100 istek. Altı futbol ülkesi + NBA/Euro basketbol için fikstür, puan durumu, form, H2H, kadrolar.',
+    oddsBlurb: 'Ücretsiz: ayda 500 kredi. Bahisçi oranları. Anahtar yoksa yalnızca model adil oranları gösterilir.',
+    pandascoreBlurb:
+      'Ücretsiz Fixtures planı. Counter-Strike majör / üst düzey turnuva fikstürleri. Anahtar yoksa Esports kilitli kalır.',
+    pasteHighlightly: 'Highlightly API anahtarını yapıştırın',
+    pasteOdds: 'The Odds API anahtarını yapıştırın',
+    pastePandascore: 'PandaScore API jetonunu yapıştırın',
+    test: 'Test',
+    saveKeys: 'Anahtarları kaydet',
+    keysSaved: 'Anahtarlar yerel olarak kaydedildi.',
+    signup: 'Kayıt →',
+    keyFreeBox:
+      '<strong>Anahtarsız yol:</strong> OpenLigaDB, 1. Bundesliga / 2. Bundesliga / 3. Liga’yı anahtarsız besler.<br/><strong>Sakatlıklar:</strong> Ücretsiz sakatlık listesi yok.<br/><strong>Esports:</strong> CS majörleri için PandaScore jetonu gerekir (Kurulum).',
+    goSetup: 'Kuruluma git',
+    keyFreeVia: 'OpenLigaDB ile anahtarsız',
+    needsHighlightly: 'Highlightly anahtarı ister',
+    needsPandascore: 'PandaScore jetonu ister',
+    lockedClickHint: 'Kilidi açmak için Kurulum’a gidin.',
+    riskSafe: 'Güvenli',
+    riskModerate: 'Orta',
+    riskBold: 'Cesur',
+    riskLongshot: 'Uzun bahis',
+    ctxHomeForm: 'Ev formu',
+    ctxAwayForm: 'Deplasman formu',
+    ctxHomeTable: 'Ev puan durumu',
+    ctxAwayTable: 'Dep. puan durumu',
+    ctxH2h: 'H2H',
+    ctxLineups: 'Kadrolar',
+    ctxInjuries: 'Sakatlıklar',
+    ctxSource: 'Veri kaynağı',
+    formEmpty: 'Önbellekte henüz bitmiş maç örneği yok',
+    standingEmpty: 'Sezon tablosunda sıra yok',
+    h2hEmpty: 'Sezon verisinde yakın H2H yok',
+    injuriesNote: 'Ücretsiz sakatlık listesi veri kaynaklarımızda yok.',
+    capOpenLiga: 'OpenLigaDB',
+    capHighlightlyOn: 'Highlightly',
+    capHighlightlyOff: 'Highlightly kapalı',
+    capOddsOn: 'Odds API',
+    capOddsOff: 'Odds kapalı',
+    capPandaOn: 'PandaScore',
+    capPandaOff: 'PandaScore kapalı'
+  },
+  en: {
+    brandName: 'Bet Analytics',
+    brandSub: 'Match intelligence',
+    navMatches: 'Matches',
+    navCart: 'Cart / Combo',
+    navProfile: 'Profile',
+    navSetup: 'Setup',
+    sidebarDisclaimer: 'Estimated probabilities only. Not gambling advice.',
+    viewFlowTitle: 'Matches',
+    viewFlowSub: 'Sport → country → league → today’s fixtures',
+    viewCartTitle: 'Cart / Combo',
+    viewCartSub: 'Suggested bets from matches that have not started',
+    viewProfileTitle: 'Profile',
+    viewProfileSub: 'Local user area on this PC',
+    viewSetupTitle: 'Setup',
+    viewSetupSub: 'API keys & data sources',
+    stepSport: '1 Sport',
+    stepCountry: '2 Country',
+    stepLeague: '3 League',
+    stepMatch: '4 Match',
+    stepAnalyze: '5 Analyze',
+    chooseSport: 'Choose a sport',
+    chooseSportLede: 'Football, basketball, and Counter-Strike majors / top-tier events.',
+    regionsMeta: '{n} regions',
+    eventsMeta: '{n} events',
+    backSport: '← Sport',
+    backCountry: '← Country',
+    backLeague: '← League',
+    backMatches: '← Matches',
+    countryTitle: 'Country / region',
+    countryLede:
+      'German football works without keys (OpenLigaDB). Other regions need a Highlightly key. CS needs a PandaScore token.',
+    leagueTitle: 'Top leagues / events',
+    leagueLede: 'Pick a league to load today’s unfinished matches.',
+    matchHeading: 'Today’s matches',
+    matchSub: 'Unfinished / not-started fixtures only.',
+    refresh: 'Refresh',
+    loadingMatches: 'Loading today’s unfinished matches…',
+    matchesCount: '{n} unfinished match(es){src}',
+    noMatches: 'No unfinished matches for today in this league (or the matchday has not started). Try Refresh later.',
+    analyze: 'Analyze',
+    kickoffTbd: 'Kickoff TBD',
+    suggestedBets: 'Suggested bets',
+    analyzing: 'Analyzing with available data…',
+    noSuggestions: 'No suggestions for this risk band.',
+    add: 'Add to cart',
+    added: 'Added',
+    cannotAddStarted: 'Match already started — cannot add to cart.',
+    bookOdds: 'Book {n}',
+    fairOdds: 'Fair {n} (model)',
+    cartEmpty: 'Cart is empty. Add bets from Analyze.',
+    cartLede:
+      'Combine selections into one combo. If any included match kicks off, the whole cart clears automatically.',
+    clearCart: 'Clear',
+    cartClearedStarted: 'Entire combo cleared because a match started.',
+    cartAutoClearNote: 'Rule: if any included match starts (or finishes), the whole cart is cleared.',
+    cartSuggestedNote:
+      'Suggested combo note: keep it short with higher-probability legs; multiple legs from the same match raise correlation risk.',
+    remove: 'Remove',
+    profileTitle: 'Local profile',
+    profileLede: 'Stored only on this PC. No account sync.',
+    displayName: 'Display name',
+    homeCountry: 'Home country focus',
+    saveProfile: 'Save profile',
+    profileSaved: 'Profile saved on this PC.',
+    setupTitle: 'API keys',
+    setupLede:
+      'Keys stay in local app storage on this machine. Without a key, locked leagues stay locked — live scores are never invented.',
+    highlightlyBlurb:
+      'Free Basic: 100 requests/day. Fixtures, standings, form, H2H, lineups for all six football countries + NBA/Euro basketball.',
+    oddsBlurb: 'Free: 500 credits/month. Bookmaker odds. Without a key, the app shows model fair odds only.',
+    pandascoreBlurb:
+      'Free Fixtures plan. Counter-Strike major / top-tier tournament fixtures. Without a token, Esports stays locked.',
+    pasteHighlightly: 'Paste Highlightly API key',
+    pasteOdds: 'Paste The Odds API key',
+    pastePandascore: 'Paste PandaScore API token',
+    test: 'Test',
+    saveKeys: 'Save keys',
+    keysSaved: 'Keys saved locally.',
+    signup: 'Sign up →',
+    keyFreeBox:
+      '<strong>Key-free path:</strong> OpenLigaDB powers 1. Bundesliga, 2. Bundesliga and 3. Liga with no key.<br/><strong>Injuries:</strong> Free injury lists are not available.<br/><strong>Esports:</strong> CS majors need a PandaScore token (Setup).',
+    goSetup: 'Go to Setup',
+    keyFreeVia: 'Key-free via OpenLigaDB',
+    needsHighlightly: 'Needs Highlightly key',
+    needsPandascore: 'Needs PandaScore token',
+    lockedClickHint: 'Open Setup to unlock.',
+    riskSafe: 'Safe',
+    riskModerate: 'Moderate',
+    riskBold: 'Bold',
+    riskLongshot: 'Longshot',
+    ctxHomeForm: 'Home form',
+    ctxAwayForm: 'Away form',
+    ctxHomeTable: 'Home table',
+    ctxAwayTable: 'Away table',
+    ctxH2h: 'H2H',
+    ctxLineups: 'Lineups',
+    ctxInjuries: 'Injuries',
+    ctxSource: 'Data source',
+    formEmpty: 'No recent finished sample in cache yet',
+    standingEmpty: 'Standing not in season table sample',
+    h2hEmpty: 'No recent H2H in season data',
+    injuriesNote: 'Free injury lists are not available from our data sources.',
+    capOpenLiga: 'OpenLigaDB',
+    capHighlightlyOn: 'Highlightly',
+    capHighlightlyOff: 'Highlightly off',
+    capOddsOn: 'Odds API',
+    capOddsOff: 'Odds off',
+    capPandaOn: 'PandaScore',
+    capPandaOff: 'PandaScore off'
+  }
+};
+
 const state = {
+  locale: 'tr',
   catalog: null,
   keys: null,
   profile: null,
@@ -12,55 +238,126 @@ const state = {
   riskLevel: 1,
   analysis: null,
   coupon: [],
-  panel: 'sport'
+  panel: 'sport',
+  currentView: 'flow',
+  cartClearedBanner: false
 };
 
-const RISK_UI = [
-  { id: 1, label: 'Safe' },
-  { id: 2, label: 'Moderate' },
-  { id: 3, label: 'Bold' },
-  { id: 4, label: 'Longshot' }
-];
+function tr(key, vars = {}) {
+  const pack = I18N[state.locale] || I18N.tr;
+  let s = pack[key] ?? I18N.en[key] ?? key;
+  for (const [k, v] of Object.entries(vars)) {
+    s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+  }
+  return s;
+}
+
+function applyStaticI18n() {
+  document.documentElement.lang = state.locale === 'en' ? 'en' : 'tr';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = tr(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+    el.innerHTML = tr(el.getAttribute('data-i18n-html'));
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = tr(el.getAttribute('data-i18n-placeholder'));
+  });
+  document.getElementById('lang-en').classList.toggle('active', state.locale === 'en');
+  document.getElementById('lang-tr').classList.toggle('active', state.locale === 'tr');
+}
 
 async function init() {
   bindNav();
+  bindLang();
   bindSetup();
   bindProfile();
   bindFlow();
   await refreshMeta();
+  applyStaticI18n();
   renderCapabilities();
   renderProfileChip();
   renderSportGrid();
   await refreshCoupon();
   showView('flow');
+  setInterval(() => {
+    pruneCartQuiet();
+  }, 30000);
 }
 
 async function refreshMeta() {
+  state.locale = (await api.getLocale()) || 'tr';
   state.catalog = await api.getCatalog();
   state.keys = await api.getKeys();
   state.profile = await api.getProfile();
 }
 
+function bindLang() {
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const next = btn.dataset.lang === 'en' ? 'en' : 'tr';
+      state.locale = await api.setLocale(next);
+      await refreshMeta();
+      applyStaticI18n();
+      renderCapabilities();
+      renderProfileChip();
+      // Rewrite current flow panels immediately
+      if (state.sport) {
+        const fresh = state.catalog.sports.find((s) => s.id === state.sport.id);
+        state.sport = fresh || state.sport;
+        if (state.country) {
+          state.country = state.sport.countries.find((c) => c.id === state.country.id) || null;
+        }
+        if (state.country && state.league) {
+          state.league = state.country.leagues.find((l) => l.id === state.league.id) || null;
+        }
+      }
+      renderSportGrid();
+      if (state.panel === 'country' && state.sport) renderCountryGrid();
+      if (state.panel === 'league' && state.country) renderLeagueGrid();
+      if (state.panel === 'match' && state.league) {
+        document.getElementById('match-heading').textContent = `${state.league.name} — ${
+          state.locale === 'tr' ? 'bugün' : 'today'
+        }`;
+      }
+      if (state.panel === 'analyze' && state.selectedMatch) {
+        renderRiskScale();
+        if (state.analysis) {
+          document.getElementById('analyze-disclaimer').textContent = state.analysis.disclaimer || tr('sidebarDisclaimer');
+          renderContext(state.analysis);
+          renderBets(state.analysis.suggestions || []);
+        }
+      }
+      showView(state.currentView);
+      if (state.currentView === 'coupon') renderCoupon();
+      if (state.currentView === 'setup') fillSetupForm();
+      if (state.currentView === 'profile') fillProfileForm();
+    });
+  });
+}
+
 function bindNav() {
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
+      await pruneCartQuiet();
       showView(btn.dataset.view);
     });
   });
 }
 
 function showView(name) {
+  state.currentView = name;
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   document.getElementById(`view-${name}`).classList.add('active');
   const titles = {
-    flow: ['Matches', 'Sport → country → league → today’s fixtures'],
-    coupon: ['Coupon', 'Combine suggested bets'],
-    profile: ['Profile', 'Local user area on this PC'],
-    setup: ['Setup', 'API keys & data sources']
+    flow: [tr('viewFlowTitle'), tr('viewFlowSub')],
+    coupon: [tr('viewCartTitle'), tr('viewCartSub')],
+    profile: [tr('viewProfileTitle'), tr('viewProfileSub')],
+    setup: [tr('viewSetupTitle'), tr('viewSetupSub')]
   };
-  const t = titles[name] || ['Bet Analytics', ''];
+  const t = titles[name] || [tr('brandName'), ''];
   document.getElementById('view-title').textContent = t[0];
   document.getElementById('view-sub').textContent = t[1];
   if (name === 'setup') fillSetupForm();
@@ -73,9 +370,10 @@ function renderCapabilities() {
   const el = document.getElementById('cap-pills');
   el.innerHTML = '';
   const pills = [
-    { ok: true, text: 'OpenLigaDB' },
-    { ok: caps.hasHighlightly, text: caps.hasHighlightly ? 'Highlightly' : 'Highlightly off' },
-    { ok: caps.hasOddsApi, text: caps.hasOddsApi ? 'Odds API' : 'Odds off' }
+    { ok: true, text: tr('capOpenLiga') },
+    { ok: caps.hasHighlightly, text: caps.hasHighlightly ? tr('capHighlightlyOn') : tr('capHighlightlyOff') },
+    { ok: caps.hasOddsApi, text: caps.hasOddsApi ? tr('capOddsOn') : tr('capOddsOff') },
+    { ok: caps.hasPandascore, text: caps.hasPandascore ? tr('capPandaOn') : tr('capPandaOff') }
   ];
   for (const p of pills) {
     const s = document.createElement('span');
@@ -117,11 +415,15 @@ function renderSportGrid() {
   for (const sport of state.catalog.sports) {
     const btn = document.createElement('button');
     btn.className = 'choice';
-    btn.innerHTML = `<div class="title">${escapeHtml(sport.name)}</div><div class="meta">${sport.countries.length} regions</div>`;
+    const metaKey = sport.id === 'esports' ? 'eventsMeta' : 'regionsMeta';
+    btn.innerHTML = `<div class="title">${escapeHtml(sport.name)}</div><div class="meta">${escapeHtml(
+      tr(metaKey, { n: sport.countries.length })
+    )}</div>`;
     btn.addEventListener('click', () => {
       state.sport = sport;
       state.country = null;
       state.league = null;
+      document.getElementById('lock-banner').classList.add('hidden');
       renderCountryGrid();
       showPanel('country');
     });
@@ -131,24 +433,41 @@ function renderSportGrid() {
 
 function renderCountryGrid() {
   const grid = document.getElementById('country-grid');
+  const banner = document.getElementById('lock-banner');
+  banner.classList.add('hidden');
   grid.innerHTML = '';
   for (const c of state.sport.countries) {
     const btn = document.createElement('button');
-    btn.className = 'choice';
-    btn.disabled = !c.unlocked;
+    btn.className = `choice${c.unlocked ? '' : ' locked'}`;
+    const meta = c.keyFree
+      ? tr('keyFreeVia')
+      : c.needsPandascore
+        ? tr('needsPandascore')
+        : tr('needsHighlightly');
     btn.innerHTML = `
       <div class="title">${escapeHtml(c.name)}</div>
-      <div class="meta">${c.keyFree ? 'Key-free via OpenLigaDB' : 'Needs Highlightly key'}</div>
-      ${c.unlocked ? '' : `<div class="lock">${escapeHtml(c.lockReason || 'Locked')}</div>`}
+      <div class="meta">${escapeHtml(meta)}</div>
+      ${c.unlocked ? '' : `<div class="lock">${escapeHtml(c.lockReason || tr('lockedClickHint'))}</div>`}
     `;
-    if (c.unlocked) {
-      btn.addEventListener('click', () => {
-        state.country = c;
-        state.league = null;
-        renderLeagueGrid();
-        showPanel('league');
-      });
-    }
+    btn.addEventListener('click', () => {
+      if (!c.unlocked) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `${escapeHtml(c.lockReason || tr('lockedClickHint'))}<br/><button class="btn primary" id="btn-go-setup">${escapeHtml(
+          tr('goSetup')
+        )}</button>`;
+        document.getElementById('btn-go-setup').addEventListener('click', () => {
+          document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelector('.nav-btn[data-view="setup"]').classList.add('active');
+          showView('setup');
+        });
+        return;
+      }
+      state.country = c;
+      state.league = null;
+      banner.classList.add('hidden');
+      renderLeagueGrid();
+      showPanel('league');
+    });
     grid.appendChild(btn);
   }
 }
@@ -158,21 +477,26 @@ function renderLeagueGrid() {
   grid.innerHTML = '';
   for (const l of state.country.leagues) {
     const btn = document.createElement('button');
-    btn.className = 'choice';
-    btn.disabled = !l.unlocked;
+    btn.className = `choice${l.unlocked ? '' : ' locked'}`;
     btn.innerHTML = `
       <div class="title">${escapeHtml(l.name)}</div>
       <div class="meta">${escapeHtml(l.provider)}</div>
-      ${l.unlocked ? '' : `<div class="lock">${escapeHtml(l.lockReason || 'Locked')}</div>`}
+      ${l.unlocked ? '' : `<div class="lock">${escapeHtml(l.lockReason || tr('lockedClickHint'))}</div>`}
     `;
-    if (l.unlocked) {
-      btn.addEventListener('click', async () => {
-        state.league = l;
-        showPanel('match');
-        document.getElementById('match-heading').textContent = `${l.name} — today`;
-        await loadMatches();
-      });
-    }
+    btn.addEventListener('click', async () => {
+      if (!l.unlocked) {
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelector('.nav-btn[data-view="setup"]').classList.add('active');
+        showView('setup');
+        return;
+      }
+      state.league = l;
+      showPanel('match');
+      document.getElementById('match-heading').textContent = `${l.name} — ${
+        state.locale === 'tr' ? 'bugün' : 'today'
+      }`;
+      await loadMatches();
+    });
     grid.appendChild(btn);
   }
 }
@@ -180,38 +504,46 @@ function renderLeagueGrid() {
 async function loadMatches() {
   const status = document.getElementById('match-status');
   const list = document.getElementById('match-list');
-  status.textContent = 'Loading today’s unfinished matches…';
+  status.textContent = tr('loadingMatches');
   status.className = 'status-line';
   list.innerHTML = '';
   try {
     const res = await api.getMatches(state.league.id);
     if (!res.ok) {
-      status.textContent = res.error || 'Could not load matches.';
+      status.textContent = res.error || 'Error';
       status.className = 'status-line err';
       if (res.locked) {
-        list.innerHTML = `<div class="empty">${escapeHtml(res.error)}</div>`;
+        const probe = res.probe ? `<div class="tiny muted" style="margin-top:0.5rem">${escapeHtml(res.probe.url || '')}</div>` : '';
+        list.innerHTML = `<div class="empty">${escapeHtml(res.error)}<br/><button class="btn primary" id="btn-lock-setup">${escapeHtml(
+          tr('goSetup')
+        )}</button>${probe}</div>`;
+        document.getElementById('btn-lock-setup')?.addEventListener('click', () => {
+          document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelector('.nav-btn[data-view="setup"]').classList.add('active');
+          showView('setup');
+        });
       }
       return;
     }
     state.matches = res.matches || [];
-    const src = res.source ? ` · source ${res.source}` : '';
-    status.textContent = `${state.matches.length} unfinished match(es)${src}`;
+    const src = res.source ? ` · ${res.source}` : '';
+    status.textContent = tr('matchesCount', { n: state.matches.length, src });
     status.className = 'status-line ok';
     if (!state.matches.length) {
-      list.innerHTML =
-        '<div class="empty">No unfinished matches for today in this league (or the matchday has not started). Try Refresh later.</div>';
+      list.innerHTML = `<div class="empty">${escapeHtml(tr('noMatches'))}</div>`;
       return;
     }
     for (const m of state.matches) {
       const row = document.createElement('div');
       row.className = 'match-row';
       const when = formatKickoff(m.kickoff);
+      const tag = m.tournament ? ` · ${m.tournament}` : '';
       row.innerHTML = `
         <div>
           <div class="match-teams">${escapeHtml(m.home)} vs ${escapeHtml(m.away)}</div>
-          <div class="match-meta">${escapeHtml(when)} · ${escapeHtml(m.provider || '')}</div>
+          <div class="match-meta">${escapeHtml(when)} · ${escapeHtml(m.provider || '')}${escapeHtml(tag)}</div>
         </div>
-        <button class="btn primary">Analyze</button>
+        <button class="btn primary">${escapeHtml(tr('analyze'))}</button>
       `;
       row.addEventListener('click', () => openAnalyze(m));
       list.appendChild(row);
@@ -223,16 +555,25 @@ async function loadMatches() {
 }
 
 function formatKickoff(iso) {
-  if (!iso) return 'Kickoff TBD';
+  if (!iso) return tr('kickoffTbd');
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(state.locale === 'tr' ? 'tr-TR' : 'en-GB', {
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
     day: 'numeric',
     month: 'short'
   });
+}
+
+function matchStarted(m) {
+  if (!m) return true;
+  if (m.finished || m.started) return true;
+  if (m.notStarted === false) return true;
+  if (!m.kickoff) return false;
+  const t = new Date(m.kickoff).getTime();
+  return !Number.isNaN(t) && t <= Date.now();
 }
 
 async function openAnalyze(match) {
@@ -248,10 +589,16 @@ async function openAnalyze(match) {
 function renderRiskScale() {
   const el = document.getElementById('risk-scale');
   el.innerHTML = '';
-  for (const r of RISK_UI) {
+  const risks = [
+    { id: 1, label: tr('riskSafe') },
+    { id: 2, label: tr('riskModerate') },
+    { id: 3, label: tr('riskBold') },
+    { id: 4, label: tr('riskLongshot') }
+  ];
+  for (const r of risks) {
     const btn = document.createElement('button');
     btn.className = `risk-btn${r.id === state.riskLevel ? ' active' : ''}`;
-    btn.innerHTML = `<span class="rlabel">${r.id}. ${r.label}</span>`;
+    btn.innerHTML = `<span class="rlabel">${r.id}. ${escapeHtml(r.label)}</span>`;
     btn.addEventListener('click', async () => {
       state.riskLevel = r.id;
       renderRiskScale();
@@ -266,7 +613,7 @@ async function runAnalysis() {
   const ctx = document.getElementById('context-grid');
   const disc = document.getElementById('analyze-disclaimer');
   const oddsNote = document.getElementById('odds-note');
-  betList.innerHTML = '<div class="empty">Analyzing with available data…</div>';
+  betList.innerHTML = `<div class="empty">${escapeHtml(tr('analyzing'))}</div>`;
   ctx.innerHTML = '';
   try {
     const res = await api.analyzeMatch({ match: state.selectedMatch, riskLevel: state.riskLevel });
@@ -287,35 +634,33 @@ async function runAnalysis() {
 function renderContext(res) {
   const c = res.context || {};
   const items = [
-    { h: 'Home form', p: formLine(c.homeForm) },
-    { h: 'Away form', p: formLine(c.awayForm) },
-    { h: 'Home table', p: standingLine(c.homeStanding) },
-    { h: 'Away table', p: standingLine(c.awayStanding) },
-    { h: 'H2H', p: h2hLine(c.h2h) },
-    { h: 'Lineups', p: c.lineupsNote || 'n/a' },
-    { h: 'Injuries', p: res.injuriesNote || 'Free injury lists are not available.' },
-    { h: 'Data source', p: c.source || 'n/a' }
+    { h: tr('ctxHomeForm'), p: formLine(c.homeForm) },
+    { h: tr('ctxAwayForm'), p: formLine(c.awayForm) },
+    { h: tr('ctxHomeTable'), p: standingLine(c.homeStanding) },
+    { h: tr('ctxAwayTable'), p: standingLine(c.awayStanding) },
+    { h: tr('ctxH2h'), p: h2hLine(c.h2h) },
+    { h: tr('ctxLineups'), p: c.lineupsNote || 'n/a' },
+    { h: tr('ctxInjuries'), p: res.injuriesNote || tr('injuriesNote') },
+    { h: tr('ctxSource'), p: c.source || 'n/a' }
   ];
   const grid = document.getElementById('context-grid');
   grid.innerHTML = items
-    .map(
-      (i) => `<div class="ctx"><h4>${escapeHtml(i.h)}</h4><p>${escapeHtml(i.p)}</p></div>`
-    )
+    .map((i) => `<div class="ctx"><h4>${escapeHtml(i.h)}</h4><p>${escapeHtml(i.p)}</p></div>`)
     .join('');
 }
 
 function formLine(f) {
-  if (!f || !f.played) return 'No recent finished sample in cache yet';
+  if (!f || !f.played) return tr('formEmpty');
   return `Last ${f.played}: ${f.sequence || '—'} · ${f.pts} pts · GF/GA ${f.gf}/${f.ga}`;
 }
 
 function standingLine(s) {
-  if (!s) return 'Standing not in season table sample';
+  if (!s) return tr('standingEmpty');
   return `#${s.rank} · ${s.points} pts · GD ${s.goalDiff ?? '—'}`;
 }
 
 function h2hLine(h2h) {
-  if (!h2h || !h2h.length) return 'No recent H2H in season data';
+  if (!h2h || !h2h.length) return tr('h2hEmpty');
   return h2h
     .slice(0, 3)
     .map((x) => (x.score ? `${x.home} ${x.score} ${x.away}` : JSON.stringify(x).slice(0, 40)))
@@ -326,16 +671,15 @@ function renderBets(suggestions) {
   const list = document.getElementById('bet-list');
   list.innerHTML = '';
   if (!suggestions.length) {
-    list.innerHTML = '<div class="empty">No suggestions for this risk band.</div>';
+    list.innerHTML = `<div class="empty">${escapeHtml(tr('noSuggestions'))}</div>`;
     return;
   }
+  const started = matchStarted(state.selectedMatch);
   for (const s of suggestions) {
     const row = document.createElement('div');
     row.className = 'bet-row';
     const oddsText =
-      s.oddsDisplay != null
-        ? `Book ${s.oddsDisplay}`
-        : `Fair ${s.modelFairOdds ?? '—'} (model)`;
+      s.oddsDisplay != null ? tr('bookOdds', { n: s.oddsDisplay }) : tr('fairOdds', { n: s.modelFairOdds ?? '—' });
     row.innerHTML = `
       <div class="bet-main">
         <div class="market">${escapeHtml(s.market)}</div>
@@ -347,51 +691,96 @@ function renderBets(suggestions) {
         <div class="prob">${s.probability}%</div>
         <div class="odds">${escapeHtml(oddsText)}</div>
       </div>
-      <button class="btn primary">Add</button>
+      <button class="btn primary" ${started ? 'disabled' : ''}>${escapeHtml(started ? tr('cannotAddStarted') : tr('add'))}</button>
     `;
-    row.querySelector('button').addEventListener('click', async (e) => {
+    const addBtn = row.querySelector('button');
+    addBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      await api.addToCoupon(s);
+      if (matchStarted(state.selectedMatch)) {
+        addBtn.textContent = tr('cannotAddStarted');
+        addBtn.disabled = true;
+        return;
+      }
+      const payload = {
+        ...s,
+        kickoff: state.selectedMatch.kickoff,
+        started: state.selectedMatch.started,
+        finished: state.selectedMatch.finished,
+        notStarted: state.selectedMatch.notStarted,
+        cartOdds: s.cartOdds != null ? s.cartOdds : s.oddsDisplay != null ? s.oddsDisplay : s.modelFairOdds
+      };
+      const res = await api.addToCoupon(payload);
+      if (res && res.ok === false && res.error === 'started') {
+        addBtn.textContent = tr('cannotAddStarted');
+        addBtn.disabled = true;
+        return;
+      }
       await refreshCoupon();
-      const btn = row.querySelector('button');
-      btn.textContent = 'Added';
-      btn.disabled = true;
+      addBtn.textContent = tr('added');
+      addBtn.disabled = true;
     });
     list.appendChild(row);
   }
 }
 
+async function pruneCartQuiet() {
+  const res = await api.pruneCoupon();
+  state.coupon = res.legs || [];
+  document.getElementById('coupon-count').textContent = String(state.coupon.length);
+  if (res.cleared) {
+    state.cartClearedBanner = true;
+    if (state.currentView === 'coupon') renderCoupon();
+  }
+}
+
 async function refreshCoupon() {
-  state.coupon = await api.getCoupon();
+  const res = await api.getCoupon();
+  state.coupon = res.legs || [];
+  if (res.cleared) state.cartClearedBanner = true;
   document.getElementById('coupon-count').textContent = String(state.coupon.length);
 }
 
 function renderCoupon() {
   const list = document.getElementById('coupon-list');
   const summary = document.getElementById('coupon-summary');
+  const banner = document.getElementById('cart-cleared-banner');
   list.innerHTML = '';
+  if (state.cartClearedBanner) {
+    banner.classList.remove('hidden');
+    banner.textContent = tr('cartClearedStarted');
+    state.cartClearedBanner = false;
+  } else {
+    banner.classList.add('hidden');
+  }
   if (!state.coupon.length) {
-    list.innerHTML = '<div class="empty">Coupon is empty. Add bets from Analyze.</div>';
+    list.innerHTML = `<div class="empty">${escapeHtml(tr('cartEmpty'))}</div>`;
     summary.classList.add('hidden');
     return;
   }
-  let combined = 1;
+  let combinedProb = 1;
+  let combinedOdds = 1;
   for (const b of state.coupon) {
     const p = (b.probabilityRaw != null ? b.probabilityRaw : b.probability / 100) || 0;
-    combined *= p;
+    combinedProb *= p;
+    const odd = Number(b.cartOdds != null ? b.cartOdds : b.oddsDisplay != null ? b.oddsDisplay : b.modelFairOdds) || 0;
+    if (odd > 0) combinedOdds *= odd;
+    const oddsLabel =
+      b.oddsDisplay != null
+        ? tr('bookOdds', { n: b.oddsDisplay })
+        : tr('fairOdds', { n: b.modelFairOdds ?? '—' });
     const row = document.createElement('div');
     row.className = 'bet-row';
     row.innerHTML = `
       <div class="bet-main">
         <div class="market">${escapeHtml(b.matchLabel || '')}</div>
         <div class="selection">${escapeHtml(b.market)} — ${escapeHtml(b.selection)}</div>
-        <div class="reason">${escapeHtml(b.reasoning || '')}</div>
+        <div class="reason">${escapeHtml(b.reasoning || '')} · ${escapeHtml(formatKickoff(b.kickoff))}</div>
       </div>
       <div class="bet-stats">
         <div class="prob">${b.probability}%</div>
-        <div class="odds">Fair ${b.modelFairOdds ?? '—'}</div>
+        <div class="odds">${escapeHtml(oddsLabel)}</div>
       </div>
-      <button class="btn ghost danger">Remove</button>
+      <button class="btn ghost danger">${escapeHtml(tr('remove'))}</button>
     `;
     row.querySelector('button').addEventListener('click', async () => {
       await api.removeFromCoupon(b.id);
@@ -401,12 +790,12 @@ function renderCoupon() {
     list.appendChild(row);
   }
   summary.classList.remove('hidden');
-  const fair = combined > 0 ? (Math.round((1 / combined) * 100) / 100) : null;
+  const oddsRounded = combinedOdds > 0 ? Math.round(combinedOdds * 100) / 100 : '—';
   summary.innerHTML = `
-    <strong>${state.coupon.length} selections</strong><br/>
-    Naive combined probability ≈ <strong>${(combined * 100).toFixed(2)}%</strong>
-    · model parlay fair odds ≈ <strong>${fair ?? '—'}</strong><br/>
-    <span class="tiny">Independent-event approximation only — real bookmaker parlays include margin and correlation.</span>
+    <strong>${state.coupon.length}</strong> ${state.locale === 'tr' ? 'seçim' : 'selections'}<br/>
+    ${state.locale === 'tr' ? 'Tahmini kombin oranı' : 'Estimated combo odds'} ≈ <strong>${oddsRounded}</strong><br/>
+    ${state.locale === 'tr' ? 'Naif birleşik olasılık' : 'Naive combined probability'} ≈ <strong>${(combinedProb * 100).toFixed(2)}%</strong><br/>
+    <span class="tiny">${escapeHtml(tr('cartSuggestedNote'))}</span>
   `;
 }
 
@@ -414,12 +803,18 @@ function bindSetup() {
   document.getElementById('btn-save-keys').addEventListener('click', async () => {
     const highlightly = document.getElementById('key-highlightly').value.trim();
     const oddsApi = document.getElementById('key-odds').value.trim();
-    await api.saveKeys({ highlightly, oddsApi });
+    const pandascore = document.getElementById('key-pandascore').value.trim();
+    await api.saveKeys({ highlightly, oddsApi, pandascore });
     await refreshMeta();
+    applyStaticI18n();
     renderCapabilities();
+    state.sport = null;
+    state.country = null;
+    state.league = null;
     renderSportGrid();
+    showPanel('sport');
     const msg = document.getElementById('keys-saved');
-    msg.textContent = 'Keys saved locally.';
+    msg.textContent = tr('keysSaved');
     msg.className = 'status-line ok';
   });
   document.getElementById('btn-test-highlightly').addEventListener('click', async () => {
@@ -435,6 +830,14 @@ function bindSetup() {
     if (oddsApi) await api.saveKeys({ oddsApi });
     const res = await api.testOddsApi();
     const el = document.getElementById('test-odds-msg');
+    el.textContent = res.message;
+    el.className = `status-line ${res.ok ? 'ok' : 'err'}`;
+  });
+  document.getElementById('btn-test-pandascore').addEventListener('click', async () => {
+    const pandascore = document.getElementById('key-pandascore').value.trim();
+    if (pandascore) await api.saveKeys({ pandascore });
+    const res = await api.testPandascore();
+    const el = document.getElementById('test-pandascore-msg');
     el.textContent = res.message;
     el.className = `status-line ${res.ok ? 'ok' : 'err'}`;
   });
@@ -454,16 +857,17 @@ function bindSetup() {
 function fillSetupForm() {
   document.getElementById('key-highlightly').value = state.keys?.highlightly || '';
   document.getElementById('key-odds').value = state.keys?.oddsApi || '';
+  document.getElementById('key-pandascore').value = state.keys?.pandascore || '';
 }
 
 function bindProfile() {
   document.getElementById('btn-save-profile').addEventListener('click', async () => {
     const displayName = document.getElementById('profile-name').value.trim() || 'Analyst';
-    const homeCountry = document.getElementById('profile-country').value.trim() || 'Germany';
+    const homeCountry = document.getElementById('profile-country').value.trim() || 'Turkey';
     state.profile = await api.saveProfile({ displayName, homeCountry });
     renderProfileChip();
     const msg = document.getElementById('profile-saved');
-    msg.textContent = 'Profile saved on this PC.';
+    msg.textContent = tr('profileSaved');
     msg.className = 'status-line ok';
   });
 }
@@ -482,5 +886,5 @@ function escapeHtml(s) {
 }
 
 init().catch((e) => {
-  document.body.innerHTML = `<pre style="color:#f07178;padding:2rem">${escapeHtml(e.stack || e.message || e)}</pre>`;
+  document.body.innerHTML = `<pre style="color:#c44b4b;padding:2rem">${escapeHtml(e.stack || e.message || e)}</pre>`;
 });

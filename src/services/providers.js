@@ -2,7 +2,7 @@ const https = require('https');
 const http = require('http');
 const { readCache, writeCache } = require('./cache');
 
-const UA = 'BetAnalyticsDesktop/1.0 (local; Reha PC)';
+const UA = 'BetAnalyticsDesktop/1.1 (local; Reha PC)';
 
 function requestJson(url, headers = {}, timeoutMs = 25000) {
   return new Promise((resolve, reject) => {
@@ -50,12 +50,15 @@ async function openLigaGet(pathPart, { cacheKey, maxAgeMs = 6 * 60 * 60 * 1000 }
   return { ok: true, data: res.json, cached: false };
 }
 
+/**
+ * Highlightly direct host (soccer.highlightly.net / basketball.highlightly.net)
+ * needs x-rapidapi-key only. RapidAPI host header is optional and harmless.
+ */
 async function highlightlyGet(host, pathAndQuery, apiKey) {
   if (!apiKey) return { ok: false, error: 'Highlightly API key not set', locked: true };
   const url = `https://${host}${pathAndQuery}`;
   const res = await requestJson(url, {
     'x-rapidapi-key': apiKey,
-    'x-rapidapi-host': host,
     'X-API-Key': apiKey
   });
   if (res.status === 401 || res.status === 403) {
@@ -65,8 +68,20 @@ async function highlightlyGet(host, pathAndQuery, apiKey) {
       status: res.status
     };
   }
+  if (res.status === 400) {
+    return {
+      ok: false,
+      error: res.json?.error || res.json?.message || res.body?.slice?.(0, 200) || `Highlightly HTTP 400`,
+      status: 400
+    };
+  }
   if (res.status < 200 || res.status >= 300) {
-    return { ok: false, error: `Highlightly HTTP ${res.status}`, status: res.status, body: res.body?.slice?.(0, 200) };
+    return {
+      ok: false,
+      error: `Highlightly HTTP ${res.status}`,
+      status: res.status,
+      body: res.body?.slice?.(0, 200)
+    };
   }
   return { ok: true, data: res.json };
 }
@@ -90,11 +105,35 @@ async function oddsApiGet(pathAndQuery, apiKey) {
   };
 }
 
+/** PandaScore free fixtures — Authorization: Bearer or ?token= */
+async function pandascoreGet(pathAndQuery, apiKey) {
+  if (!apiKey) return { ok: false, error: 'PandaScore API token not set', locked: true };
+  const sep = pathAndQuery.includes('?') ? '&' : '?';
+  const url = `https://api.pandascore.co${pathAndQuery}${sep}token=${encodeURIComponent(apiKey)}`;
+  const res = await requestJson(url, {
+    Authorization: `Bearer ${apiKey}`,
+    Accept: 'application/json'
+  });
+  if (res.status === 401 || res.status === 403) {
+    return {
+      ok: false,
+      error: res.json?.error || res.json?.message || `PandaScore HTTP ${res.status}`,
+      status: res.status
+    };
+  }
+  if (res.status < 200 || res.status >= 300) {
+    return { ok: false, error: `PandaScore HTTP ${res.status}`, status: res.status, body: res.body?.slice?.(0, 200) };
+  }
+  return { ok: true, data: res.json };
+}
+
 async function testHighlightly(apiKey) {
   if (!apiKey) return { ok: false, message: 'Paste a Highlightly key first.' };
   try {
-    const res = await highlightlyGet('soccer.highlightly.net', '/matches?date=' + todayIso(), apiKey);
-    if (res.ok) return { ok: true, message: 'Highlightly key works (soccer matches endpoint).' };
+    const day = todayIso();
+    const q = `/matches?leagueName=${encodeURIComponent('Premier League')}&date=${day}&timezone=${encodeURIComponent('Europe/Istanbul')}&limit=5`;
+    const res = await highlightlyGet('soccer.highlightly.net', q, apiKey);
+    if (res.ok) return { ok: true, message: 'Highlightly key works (soccer matches + leagueName filter).' };
     return { ok: false, message: res.error || 'Highlightly test failed.' };
   } catch (e) {
     return { ok: false, message: e.message || String(e) };
@@ -118,6 +157,20 @@ async function testOddsApi(apiKey) {
   }
 }
 
+async function testPandascore(apiKey) {
+  if (!apiKey) return { ok: false, message: 'Paste a PandaScore token first.' };
+  try {
+    const res = await pandascoreGet('/csgo/matches/upcoming?per_page=5', apiKey);
+    if (res.ok) {
+      const n = Array.isArray(res.data) ? res.data.length : 0;
+      return { ok: true, message: `PandaScore token works (${n} upcoming CS matches sampled).` };
+    }
+    return { ok: false, message: res.error || 'PandaScore test failed.' };
+  } catch (e) {
+    return { ok: false, message: e.message || String(e) };
+  }
+}
+
 function todayIso() {
   const d = new Date();
   const y = d.getFullYear();
@@ -127,12 +180,9 @@ function todayIso() {
 }
 
 function seasonYearForOpenLiga() {
-  // OpenLigaDB season label for German leagues often equals the start year of the season.
-  // Around Dec 2026 recon showed season 2026 for BL1 2026/2027.
   const now = new Date();
   const y = now.getFullYear();
-  const month = now.getMonth(); // 0-based
-  // From July onward use current year as season start; Jan–Jun still previous calendar year's season start in many leagues — but OpenLiga used 2026 in Dec 2026.
+  const month = now.getMonth();
   if (month >= 6) return y;
   return y - 1;
 }
@@ -142,8 +192,10 @@ module.exports = {
   openLigaGet,
   highlightlyGet,
   oddsApiGet,
+  pandascoreGet,
   testHighlightly,
   testOddsApi,
+  testPandascore,
   todayIso,
   seasonYearForOpenLiga
 };

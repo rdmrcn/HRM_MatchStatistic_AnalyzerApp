@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,37 +7,44 @@
   <title>Bet Analytics</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="crt-scan" aria-hidden="true"></div>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-mark">BA</div>
         <div>
-          <div class="brand-name">Bet Analytics</div>
-          <div class="brand-sub">Match intelligence</div>
+          <div class="brand-name" data-i18n="brandName">Bet Analytics</div>
+          <div class="brand-sub" data-i18n="brandSub">Maç istihbaratı</div>
         </div>
       </div>
 
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="en" id="lang-en">EN</button>
+        <span class="lang-sep">|</span>
+        <button type="button" class="lang-btn active" data-lang="tr" id="lang-tr">TR</button>
+      </div>
+
       <nav class="nav">
-        <button class="nav-btn active" data-view="flow">Matches</button>
-        <button class="nav-btn" data-view="coupon">Coupon <span id="coupon-count" class="badge">0</span></button>
-        <button class="nav-btn" data-view="profile">Profile</button>
-        <button class="nav-btn" data-view="setup">Setup</button>
+        <button class="nav-btn active" data-view="flow"><span data-i18n="navMatches">Maçlar</span></button>
+        <button class="nav-btn" data-view="coupon"><span data-i18n="navCart">Sepet / Kombin</span> <span id="coupon-count" class="badge">0</span></button>
+        <button class="nav-btn" data-view="profile"><span data-i18n="navProfile">Profil</span></button>
+        <button class="nav-btn" data-view="setup"><span data-i18n="navSetup">Kurulum</span></button>
       </nav>
 
       <div class="sidebar-foot">
-        <p class="tiny muted">Estimated probabilities only. Not gambling advice.</p>
+        <p class="tiny muted" data-i18n="sidebarDisclaimer">Tahmini olasılıklar. Kumar tavsiyesi değildir.</p>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div>
-          <h1 id="view-title">Matches</h1>
-          <p id="view-sub" class="muted">Sport → country → league → today’s fixtures</p>
+          <h1 id="view-title">Maçlar</h1>
+          <p id="view-sub" class="muted">Spor → ülke → lig → bugünkü maçlar</p>
         </div>
         <div class="topbar-right">
           <span id="cap-pills" class="pills"></span>
@@ -45,54 +52,54 @@
         </div>
       </header>
 
-      <!-- FLOW -->
       <section id="view-flow" class="view active">
         <div class="steps" id="stepper">
-          <span class="step active" data-step="sport">1 Sport</span>
-          <span class="step" data-step="country">2 Country</span>
-          <span class="step" data-step="league">3 League</span>
-          <span class="step" data-step="match">4 Match</span>
-          <span class="step" data-step="analyze">5 Analyze</span>
+          <span class="step active" data-step="sport" data-i18n="stepSport">1 Spor</span>
+          <span class="step" data-step="country" data-i18n="stepCountry">2 Ülke</span>
+          <span class="step" data-step="league" data-i18n="stepLeague">3 Lig</span>
+          <span class="step" data-step="match" data-i18n="stepMatch">4 Maç</span>
+          <span class="step" data-step="analyze" data-i18n="stepAnalyze">5 Analiz</span>
         </div>
 
         <div id="panel-sport" class="panel">
-          <h2>Choose a sport</h2>
-          <p class="lede">Football covers six countries. Basketball covers NBA and major European leagues.</p>
+          <h2 data-i18n="chooseSport">Spor seçin</h2>
+          <p class="lede" data-i18n="chooseSportLede">Futbol, basketbol ve Counter-Strike majör / üst düzey turnuvalar.</p>
           <div class="choice-grid" id="sport-grid"></div>
         </div>
 
         <div id="panel-country" class="panel hidden">
-          <button class="linkback" data-back="sport">← Sport</button>
-          <h2>Country / region</h2>
-          <p class="lede">German football works without API keys. Other regions unlock with Highlightly.</p>
+          <button class="linkback" data-back="sport" data-i18n="backSport">← Spor</button>
+          <h2 data-i18n="countryTitle">Ülke / bölge</h2>
+          <p class="lede" data-i18n="countryLede">Alman futbolu anahtarsız (OpenLigaDB). Diğer bölgeler Highlightly anahtarı ister.</p>
           <div class="choice-grid" id="country-grid"></div>
+          <div id="lock-banner" class="lock-banner hidden"></div>
         </div>
 
         <div id="panel-league" class="panel hidden">
-          <button class="linkback" data-back="country">← Country</button>
-          <h2>Top leagues</h2>
-          <p class="lede">Pick a league to load today’s unfinished matches.</p>
+          <button class="linkback" data-back="country" data-i18n="backCountry">← Ülke</button>
+          <h2 data-i18n="leagueTitle">Üst ligler / turnuvalar</h2>
+          <p class="lede" data-i18n="leagueLede">Bugünkü bitmemiş maçları yüklemek için bir lig seçin.</p>
           <div class="choice-grid" id="league-grid"></div>
         </div>
 
         <div id="panel-match" class="panel hidden">
-          <button class="linkback" data-back="league">← League</button>
+          <button class="linkback" data-back="league" data-i18n="backLeague">← Lig</button>
           <div class="row-between">
             <div>
-              <h2 id="match-heading">Today’s matches</h2>
-              <p class="lede" id="match-sub">Unfinished fixtures only.</p>
+              <h2 id="match-heading">Bugünün maçları</h2>
+              <p class="lede" id="match-sub" data-i18n="matchSub">Yalnızca bitmemiş / başlamamış fikstürler.</p>
             </div>
-            <button class="btn ghost" id="btn-refresh-matches">Refresh</button>
+            <button class="btn ghost" id="btn-refresh-matches" data-i18n="refresh">Yenile</button>
           </div>
           <div id="match-status" class="status-line"></div>
           <div class="match-list" id="match-list"></div>
         </div>
 
         <div id="panel-analyze" class="panel hidden">
-          <button class="linkback" data-back="match">← Matches</button>
+          <button class="linkback" data-back="match" data-i18n="backMatches">← Maçlar</button>
           <div class="analyze-head">
             <div>
-              <h2 id="analyze-title">Analysis</h2>
+              <h2 id="analyze-title">Analiz</h2>
               <p class="lede" id="analyze-sub"></p>
             </div>
             <div class="risk-scale" id="risk-scale"></div>
@@ -101,54 +108,53 @@
           <div class="disclaimer" id="analyze-disclaimer"></div>
           <div class="context-grid" id="context-grid"></div>
           <div class="row-between" style="margin-top:1.25rem">
-            <h3>Suggested bets</h3>
+            <h3 data-i18n="suggestedBets">Önerilen bahisler</h3>
             <span class="muted tiny" id="odds-note"></span>
           </div>
           <div class="bet-list" id="bet-list"></div>
         </div>
       </section>
 
-      <!-- COUPON -->
       <section id="view-coupon" class="view">
         <div class="row-between">
-          <p class="lede">Combine selections into one coupon. Probabilities are independent estimates — correlated risk is not priced.</p>
-          <button class="btn ghost danger" id="btn-clear-coupon">Clear</button>
+          <p class="lede" data-i18n="cartLede">Seçimleri bir kombinde birleştirin.</p>
+          <button class="btn ghost danger" id="btn-clear-coupon" data-i18n="clearCart">Temizle</button>
         </div>
+        <p id="cart-autoclear-note" class="tiny scoreboard-note" data-i18n="cartAutoClearNote"></p>
+        <div id="cart-cleared-banner" class="lock-banner hidden"></div>
         <div id="coupon-list" class="bet-list"></div>
         <div id="coupon-summary" class="coupon-summary hidden"></div>
       </section>
 
-      <!-- PROFILE -->
       <section id="view-profile" class="view">
         <div class="card-form">
-          <h2>Local profile</h2>
-          <p class="lede">Stored only on this PC. No account sync.</p>
-          <label>Display name
+          <h2 data-i18n="profileTitle">Yerel profil</h2>
+          <p class="lede" data-i18n="profileLede">Yalnızca bu bilgisayarda saklanır. Hesap senkronu yok.</p>
+          <label><span data-i18n="displayName">Görünen ad</span>
             <input id="profile-name" type="text" maxlength="40" />
           </label>
-          <label>Home country focus
+          <label><span data-i18n="homeCountry">Ülke odağı</span>
             <input id="profile-country" type="text" maxlength="40" />
           </label>
-          <button class="btn primary" id="btn-save-profile">Save profile</button>
+          <button class="btn primary" id="btn-save-profile" data-i18n="saveProfile">Profili kaydet</button>
           <p id="profile-saved" class="status-line"></p>
         </div>
       </section>
 
-      <!-- SETUP -->
       <section id="view-setup" class="view">
         <div class="card-form">
-          <h2>API keys</h2>
-          <p class="lede">Keys stay in local app storage on this machine. Never invent match data — without a key, locked leagues stay locked.</p>
+          <h2 data-i18n="setupTitle">API anahtarları</h2>
+          <p class="lede" data-i18n="setupLede">Anahtarlar yalnızca bu makinedeki yerel depoda kalır.</p>
 
           <div class="key-block">
             <div class="row-between">
               <h3>Highlightly</h3>
-              <a href="#" class="ext" data-url="https://highlightly.net/">Sign up →</a>
+              <a href="#" class="ext" data-url="https://highlightly.net/" data-i18n="signup">Kayıt →</a>
             </div>
-            <p class="tiny muted">Free Basic: 100 requests/day. Fixtures, standings, form, H2H, lineups for all six football countries + NBA/Euro basketball.</p>
-            <input id="key-highlightly" type="password" placeholder="Paste Highlightly API key" autocomplete="off" />
+            <p class="tiny muted" data-i18n="highlightlyBlurb"></p>
+            <input id="key-highlightly" type="password" data-i18n-placeholder="pasteHighlightly" autocomplete="off" />
             <div class="btn-row">
-              <button class="btn ghost" id="btn-test-highlightly">Test</button>
+              <button class="btn ghost" id="btn-test-highlightly" data-i18n="test">Test</button>
               <span id="test-highlightly-msg" class="status-line"></span>
             </div>
           </div>
@@ -156,23 +162,33 @@
           <div class="key-block">
             <div class="row-between">
               <h3>The Odds API</h3>
-              <a href="#" class="ext" data-url="https://the-odds-api.com/">Sign up →</a>
+              <a href="#" class="ext" data-url="https://the-odds-api.com/" data-i18n="signup">Kayıt →</a>
             </div>
-            <p class="tiny muted">Free: 500 credits/month. Bookmaker odds. Without a key, the app shows model fair odds only.</p>
-            <input id="key-odds" type="password" placeholder="Paste The Odds API key" autocomplete="off" />
+            <p class="tiny muted" data-i18n="oddsBlurb"></p>
+            <input id="key-odds" type="password" data-i18n-placeholder="pasteOdds" autocomplete="off" />
             <div class="btn-row">
-              <button class="btn ghost" id="btn-test-odds">Test</button>
+              <button class="btn ghost" id="btn-test-odds" data-i18n="test">Test</button>
               <span id="test-odds-msg" class="status-line"></span>
             </div>
           </div>
 
-          <button class="btn primary" id="btn-save-keys">Save keys</button>
+          <div class="key-block">
+            <div class="row-between">
+              <h3>PandaScore (CS)</h3>
+              <a href="#" class="ext" data-url="https://pandascore.co/" data-i18n="signup">Kayıt →</a>
+            </div>
+            <p class="tiny muted" data-i18n="pandascoreBlurb"></p>
+            <input id="key-pandascore" type="password" data-i18n-placeholder="pastePandascore" autocomplete="off" />
+            <div class="btn-row">
+              <button class="btn ghost" id="btn-test-pandascore" data-i18n="test">Test</button>
+              <span id="test-pandascore-msg" class="status-line"></span>
+            </div>
+          </div>
+
+          <button class="btn primary" id="btn-save-keys" data-i18n="saveKeys">Anahtarları kaydet</button>
           <p id="keys-saved" class="status-line"></p>
 
-          <div class="info-box">
-            <strong>Key-free path:</strong> OpenLigaDB powers 1. Bundesliga, 2. Bundesliga and 3. Liga with no key. Large season downloads are cached locally.
-            <br /><strong>Injuries:</strong> Free injury lists are not available — the UI states this on every analysis.
-          </div>
+          <div class="info-box" id="key-free-box" data-i18n-html="keyFreeBox"></div>
         </div>
       </section>
     </main>

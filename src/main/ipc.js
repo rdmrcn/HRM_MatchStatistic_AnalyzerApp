@@ -1,8 +1,8 @@
 const { shell } = require('electron');
-const { getCatalog } = require('../data/catalog');
-const { getTodayMatches } = require('../services/matches');
+const { getCatalog, highlightlyUnlockProbeShape } = require('../data/catalog');
+const { getTodayMatches, matchHasStarted } = require('../services/matches');
 const { analyzeMatch } = require('../services/analysis');
-const { testHighlightly, testOddsApi } = require('../services/providers');
+const { testHighlightly, testOddsApi, testPandascore } = require('../services/providers');
 
 function maskKey(key) {
   if (!key) return '';
@@ -10,7 +10,30 @@ function maskKey(key) {
   return `${key.slice(0, 4)}…${key.slice(-4)}`;
 }
 
+function getLocale(store) {
+  const loc = store.get('locale') || 'tr';
+  return loc === 'en' ? 'en' : 'tr';
+}
+
+function pruneCouponIfStarted(store) {
+  const coupon = store.get('coupon') || [];
+  if (!coupon.length) return { coupon, cleared: false, reason: null };
+  const anyStarted = coupon.some((b) => matchHasStarted({ kickoff: b.kickoff, started: b.started, finished: b.finished, notStarted: b.notStarted }));
+  if (anyStarted) {
+    store.set('coupon', []);
+    return { coupon: [], cleared: true, reason: 'started' };
+  }
+  return { coupon, cleared: false, reason: null };
+}
+
 function registerIpc(ipcMain, store) {
+  ipcMain.handle('locale:get', () => getLocale(store));
+  ipcMain.handle('locale:set', (_e, locale) => {
+    const loc = locale === 'en' ? 'en' : 'tr';
+    store.set('locale', loc);
+    return loc;
+  });
+
   ipcMain.handle('profile:get', () => store.get('profile'));
   ipcMain.handle('profile:save', (_e, profile) => {
     store.set('profile', profile);
@@ -18,73 +41,109 @@ function registerIpc(ipcMain, store) {
   });
 
   ipcMain.handle('keys:get', () => {
-    const keys = store.get('apiKeys');
+    const keys = store.get('apiKeys') || {};
     return {
       highlightly: keys.highlightly || '',
       oddsApi: keys.oddsApi || '',
+      pandascore: keys.pandascore || '',
       highlightlyMasked: maskKey(keys.highlightly),
       oddsApiMasked: maskKey(keys.oddsApi),
+      pandascoreMasked: maskKey(keys.pandascore),
       hasHighlightly: Boolean(keys.highlightly),
-      hasOddsApi: Boolean(keys.oddsApi)
+      hasOddsApi: Boolean(keys.oddsApi),
+      hasPandascore: Boolean(keys.pandascore)
     };
   });
 
   ipcMain.handle('keys:save', (_e, keys) => {
-    const current = store.get('apiKeys');
+    const current = store.get('apiKeys') || {};
     store.set('apiKeys', {
-      highlightly: keys.highlightly !== undefined ? String(keys.highlightly || '').trim() : current.highlightly,
-      oddsApi: keys.oddsApi !== undefined ? String(keys.oddsApi || '').trim() : current.oddsApi
+      highlightly:
+        keys.highlightly !== undefined ? String(keys.highlightly || '').trim() : current.highlightly || '',
+      oddsApi: keys.oddsApi !== undefined ? String(keys.oddsApi || '').trim() : current.oddsApi || '',
+      pandascore:
+        keys.pandascore !== undefined ? String(keys.pandascore || '').trim() : current.pandascore || ''
     });
     return true;
   });
 
   ipcMain.handle('keys:testHighlightly', async () => {
-    const key = store.get('apiKeys').highlightly;
+    const key = (store.get('apiKeys') || {}).highlightly;
     return testHighlightly(key);
   });
 
   ipcMain.handle('keys:testOddsApi', async () => {
-    const key = store.get('apiKeys').oddsApi;
+    const key = (store.get('apiKeys') || {}).oddsApi;
     return testOddsApi(key);
   });
 
+  ipcMain.handle('keys:testPandascore', async () => {
+    const key = (store.get('apiKeys') || {}).pandascore;
+    return testPandascore(key);
+  });
+
   ipcMain.handle('catalog:get', () => {
-    const keys = store.get('apiKeys');
+    const keys = store.get('apiKeys') || {};
     return getCatalog({
       hasHighlightly: Boolean(keys.highlightly),
-      hasOddsApi: Boolean(keys.oddsApi)
+      hasOddsApi: Boolean(keys.oddsApi),
+      hasPandascore: Boolean(keys.pandascore),
+      locale: getLocale(store)
     });
   });
 
   ipcMain.handle('matches:today', async (_e, leagueId) => {
-    const keys = store.get('apiKeys');
-    return getTodayMatches(leagueId, keys, store);
+    const keys = store.get('apiKeys') || {};
+    return getTodayMatches(leagueId, keys);
   });
 
   ipcMain.handle('match:analyze', async (_e, payload) => {
-    const keys = store.get('apiKeys');
-    return analyzeMatch(payload, keys, store);
+    const keys = store.get('apiKeys') || {};
+    return analyzeMatch(payload, keys, store, getLocale(store));
   });
 
-  ipcMain.handle('coupon:get', () => store.get('coupon') || []);
+  ipcMain.handle('coupon:get', () => {
+    const result = pruneCouponIfStarted(store);
+    return { legs: result.coupon, cleared: result.cleared, reason: result.reason };
+  });
+
   ipcMain.handle('coupon:add', (_e, bet) => {
+    pruneCouponIfStarted(store);
+    if (matchHasStarted({ kickoff: bet.kickoff, started: bet.started, finished: bet.finished, notStarted: bet.notStarted })) {
+      return { ok: false, error: 'started', legs: store.get('coupon') || [] };
+    }
     const coupon = store.get('coupon') || [];
     const id = `${bet.matchId}:${bet.market}:${bet.selection}`;
     if (!coupon.find((b) => b.id === id)) {
-      coupon.push({ ...bet, id, addedAt: new Date().toISOString() });
+      const cartOdds = bet.cartOdds != null ? bet.cartOdds : bet.oddsDisplay != null ? bet.oddsDisplay : bet.modelFairOdds;
+      coupon.push({
+        ...bet,
+        id,
+        cartOdds,
+        addedAt: new Date().toISOString()
+      });
       store.set('coupon', coupon);
     }
-    return store.get('coupon');
+    return { ok: true, legs: store.get('coupon') || [] };
   });
+
   ipcMain.handle('coupon:remove', (_e, id) => {
     const coupon = (store.get('coupon') || []).filter((b) => b.id !== id);
     store.set('coupon', coupon);
-    return coupon;
+    return { ok: true, legs: coupon };
   });
+
   ipcMain.handle('coupon:clear', () => {
     store.set('coupon', []);
-    return [];
+    return { ok: true, legs: [] };
   });
+
+  ipcMain.handle('coupon:prune', () => {
+    const result = pruneCouponIfStarted(store);
+    return { legs: result.coupon, cleared: result.cleared, reason: result.reason };
+  });
+
+  ipcMain.handle('unlock:probe', (_e, leagueId) => highlightlyUnlockProbeShape(leagueId || 'eng-pl'));
 
   ipcMain.handle('shell:open', async (_e, url) => {
     await shell.openExternal(url);
@@ -92,4 +151,4 @@ function registerIpc(ipcMain, store) {
   });
 }
 
-module.exports = { registerIpc };
+module.exports = { registerIpc, pruneCouponIfStarted };
