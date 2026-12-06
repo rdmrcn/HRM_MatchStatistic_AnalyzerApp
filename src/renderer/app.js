@@ -8,6 +8,7 @@ const I18N = {
     brandMarkClose: 'Kapat',
     brandMarkTitle: 'Bet Analytics',
     navMatches: 'Maçlar',
+    navSuggested: 'Önerilen',
     navCart: 'Sepet / Kombin',
     navProfile: 'Profil',
     navHistory: 'Geçmiş',
@@ -15,6 +16,8 @@ const I18N = {
     sidebarDisclaimer: 'İsabet odaklı tahminler. Garanti yok. Kumar tavsiyesi değildir.',
     viewFlowTitle: 'Maçlar',
     viewFlowSub: 'Spor → ülke → lig → bugünkü maçlar',
+    viewSuggestedTitle: 'Önerilen',
+    viewSuggestedSub: 'Bugünün bitmemiş maçlarından isabet odaklı kısa liste',
     viewCartTitle: 'Sepet / Kombin',
     viewCartSub: 'Başlamamış maçlardan seçilen bahisler',
     viewHistoryTitle: 'Geçmiş',
@@ -23,6 +26,25 @@ const I18N = {
     viewProfileSub: 'Bu bilgisayardaki yerel kullanıcı alanı',
     viewSetupTitle: 'Kurulum',
     viewSetupSub: 'API anahtarları ve veri kaynakları',
+    suggestedLede:
+      'Bugünün analizinden “oynamaya değer” optimum kısa liste. Güvenli = modelin en güvenilir seçimleri — kaybetmez demek değil.',
+    suggestedDisclaimer:
+      'Tahmini olasılıklar; garanti yok. Orta / Orta-Zor, Geçmiş’teki Moderate 7/10 skor kartına bağlanır. Zor Risk yalnızca araştırma.',
+    suggestedThreshold: 'Yalnızca olasılık ≥ (bu bant)',
+    suggestedThresholdBand: 'Bant varsayılanı',
+    suggestedHardFlag: 'Zor Risk — düşük isabet / yalnızca araştırma. Hobi isabet hedefi için değil.',
+    suggestedLoading: 'Bugünün bitmemiş maçları analiz edilip Önerilen listesi oluşturuluyor…',
+    suggestedEmpty: 'Bu bantta bugün öneri yok — bu normal; zayıf bacak uydurulmaz.',
+    suggestedStatus: '{n} öneri · {m} maç analiz · {src}',
+    suggestedNoMatches: 'Bugün açılmış liglerde bitmemiş maç yok (veya henüz yüklenmedi).',
+    suggestedSegSafe: 'Güvenli',
+    suggestedSegMedium: 'Orta',
+    suggestedSegMediumHard: 'Orta-Zor',
+    suggestedSegHard: 'Zor Risk',
+    suggestedTagSafe: 'Güvenli',
+    suggestedTagMedium: 'Orta',
+    suggestedTagMediumHard: 'Orta-Zor',
+    suggestedTagHard: 'Zor Risk · araştırma',
     playWillPlay: 'Oynayacağım',
     playTitle: 'Kombini oyna',
     playLede: 'Yalnızca başlamamış bacaklar kayda alınır. Sepet kickoff’a kadar kalır.',
@@ -185,6 +207,7 @@ const I18N = {
     brandMarkClose: 'Close',
     brandMarkTitle: 'Bet Analytics',
     navMatches: 'Matches',
+    navSuggested: 'Suggested',
     navCart: 'Cart / Combo',
     navProfile: 'Profile',
     navHistory: 'History',
@@ -192,6 +215,8 @@ const I18N = {
     sidebarDisclaimer: 'Hit-rate-first estimates. No guarantees. Not gambling advice.',
     viewFlowTitle: 'Matches',
     viewFlowSub: 'Sport → country → league → today’s fixtures',
+    viewSuggestedTitle: 'Suggested',
+    viewSuggestedSub: 'Hit-rate-first shortlist from today’s unfinished matches',
     viewCartTitle: 'Cart / Combo',
     viewCartSub: 'Suggested bets from matches that have not started',
     viewHistoryTitle: 'History',
@@ -200,6 +225,25 @@ const I18N = {
     viewProfileSub: 'Local user area on this PC',
     viewSetupTitle: 'Setup',
     viewSetupSub: 'API keys & data sources',
+    suggestedLede:
+      'Optimum “worth playing” shortlist from today’s analysis. Safe = most trustworthy by the model — never “cannot lose”.',
+    suggestedDisclaimer:
+      'Probabilities are estimates; no guarantees. Medium / Medium-Hard map to History Moderate 7/10. Hard Risk is research only.',
+    suggestedThreshold: 'Only suggest if probability ≥ (this band)',
+    suggestedThresholdBand: 'Band default',
+    suggestedHardFlag: 'Hard Risk — low win-rate / research only. Not for hobby hit-rate goals.',
+    suggestedLoading: 'Analyzing today’s unfinished matches into Suggested…',
+    suggestedEmpty: 'No suggestions in this band today — expected; weak legs are not invented.',
+    suggestedStatus: '{n} picks · {m} matches analyzed · {src}',
+    suggestedNoMatches: 'No unfinished matches in unlocked leagues today (or none loaded yet).',
+    suggestedSegSafe: 'Safe',
+    suggestedSegMedium: 'Medium',
+    suggestedSegMediumHard: 'Medium-Hard',
+    suggestedSegHard: 'Hard Risk',
+    suggestedTagSafe: 'Safe',
+    suggestedTagMedium: 'Medium',
+    suggestedTagMediumHard: 'Medium-Hard',
+    suggestedTagHard: 'Hard Risk · research',
     playWillPlay: 'I will play',
     playTitle: 'Play this combo',
     playLede: 'Only legs whose matches have not started are recorded. Cart stays until kickoff auto-clear.',
@@ -378,7 +422,12 @@ const state = {
   currentView: 'flow',
   cartClearedBanner: false,
   /** Cart gate: null = off, 0.65 = Safe, 0.52 = Moderate */
-  cartMinProb: 0.65
+  cartMinProb: 0.65,
+  suggestedBand: 'safe',
+  /** 'band' = use band defaultThreshold; 'off' = none; else numeric string */
+  suggestedThresholdMode: 'band',
+  suggestedPayload: null,
+  suggestedLoading: false
 };
 
 function tr(key, vars = {}) {
@@ -450,6 +499,7 @@ async function init() {
   bindPlay();
   bindBrandLightbox();
   bindCartProbFilter();
+  bindSuggested();
   await refreshMeta();
   applyStaticI18n();
   renderCapabilities();
@@ -524,6 +574,11 @@ function bindLang() {
       showView(state.currentView);
       if (state.currentView === 'coupon') renderCoupon();
       if (state.currentView === 'history') renderHistory();
+      if (state.currentView === 'suggested') {
+        renderSuggestedSegments();
+        if (state.suggestedPayload) renderSuggestedList();
+        else loadSuggested(false);
+      }
       if (state.currentView === 'setup') fillSetupForm();
       if (state.currentView === 'profile') fillProfileForm();
     });
@@ -547,6 +602,7 @@ function showView(name) {
   document.getElementById(`view-${name}`).classList.add('active');
   const titles = {
     flow: [tr('viewFlowTitle'), tr('viewFlowSub')],
+    suggested: [tr('viewSuggestedTitle'), tr('viewSuggestedSub')],
     coupon: [tr('viewCartTitle'), tr('viewCartSub')],
     history: [tr('viewHistoryTitle'), tr('viewHistorySub')],
     profile: [tr('viewProfileTitle'), tr('viewProfileSub')],
@@ -558,6 +614,10 @@ function showView(name) {
   if (name === 'setup') fillSetupForm();
   if (name === 'profile') fillProfileForm();
   if (name === 'coupon') renderCoupon();
+  if (name === 'suggested') {
+    renderSuggestedSegments();
+    loadSuggested(false);
+  }
   if (name === 'history') {
     refreshHistory(true).then(() => renderHistory());
   }
@@ -956,6 +1016,239 @@ function renderBets(suggestions) {
         cartOdds: s.cartOdds != null ? s.cartOdds : s.oddsDisplay != null ? s.oddsDisplay : s.modelFairOdds
       };
       const res = await api.addToCoupon(payload);
+      if (res && res.ok === false && res.error === 'started') {
+        addBtn.textContent = tr('cannotAddStarted');
+        addBtn.disabled = true;
+        return;
+      }
+      await refreshCoupon();
+      addBtn.textContent = tr('added');
+      addBtn.disabled = true;
+    });
+    list.appendChild(row);
+  }
+}
+
+function suggestedSegLabel(id) {
+  switch (id) {
+    case 'safe':
+      return tr('suggestedSegSafe');
+    case 'medium':
+      return tr('suggestedSegMedium');
+    case 'mediumHard':
+      return tr('suggestedSegMediumHard');
+    case 'hard':
+      return tr('suggestedSegHard');
+    default:
+      return id;
+  }
+}
+
+function suggestedTagLabel(id) {
+  switch (id) {
+    case 'safe':
+      return tr('suggestedTagSafe');
+    case 'medium':
+      return tr('suggestedTagMedium');
+    case 'mediumHard':
+      return tr('suggestedTagMediumHard');
+    case 'hard':
+      return tr('suggestedTagHard');
+    default:
+      return id;
+  }
+}
+
+function suggestedThresholdPayload() {
+  const mode = state.suggestedThresholdMode;
+  const band = state.suggestedBand || 'safe';
+  if (mode === 'off') {
+    return { thresholds: { safe: null, medium: null, mediumHard: null, hard: null } };
+  }
+  if (mode === 'band') return { thresholds: {} };
+  const n = Number(mode);
+  if (!Number.isFinite(n)) return { thresholds: {} };
+  return { thresholds: { [band]: n } };
+}
+
+function bindSuggested() {
+  document.getElementById('btn-refresh-suggested')?.addEventListener('click', () => loadSuggested(true));
+  document.getElementById('suggested-threshold')?.addEventListener('change', async (e) => {
+    state.suggestedThresholdMode = e.target.value || 'band';
+    await loadSuggested(true);
+  });
+}
+
+function renderSuggestedSegments() {
+  const el = document.getElementById('suggested-segments');
+  if (!el) return;
+  const bands = state.suggestedPayload?.bands || [
+    { id: 'safe', research: false },
+    { id: 'medium', research: false },
+    { id: 'mediumHard', research: false },
+    { id: 'hard', research: true }
+  ];
+  el.innerHTML = '';
+  for (const b of bands) {
+    const btn = document.createElement('button');
+    const research = b.research || b.id === 'hard' ? ' research' : '';
+    btn.type = 'button';
+    btn.className = `risk-btn suggested-seg${b.id === state.suggestedBand ? ' active' : ''}${research}`;
+    btn.dataset.band = b.id;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', b.id === state.suggestedBand ? 'true' : 'false');
+    const count = state.suggestedPayload?.byBand?.[b.id]?.length ?? '·';
+    const blurb =
+      b.blurb ||
+      (state.suggestedPayload?.bands || []).find((x) => x.id === b.id)?.blurb ||
+      '';
+    btn.innerHTML = `<span class="rlabel">${escapeHtml(suggestedSegLabel(b.id))}</span><span class="rblurb">${escapeHtml(
+      blurb
+    )}</span><span class="seg-count">${count}</span>`;
+    btn.addEventListener('click', () => {
+      state.suggestedBand = b.id;
+      renderSuggestedSegments();
+      renderSuggestedList();
+    });
+    el.appendChild(btn);
+  }
+}
+
+function updateSuggestedBadge() {
+  const n = state.suggestedPayload?.byBand?.safe?.length || 0;
+  const badge = document.getElementById('suggested-count');
+  if (badge) badge.textContent = String(n);
+}
+
+async function loadSuggested(force) {
+  if (state.suggestedLoading) return;
+  if (!force && state.suggestedPayload) {
+    renderSuggestedSegments();
+    renderSuggestedList();
+    return;
+  }
+  state.suggestedLoading = true;
+  const list = document.getElementById('suggested-list');
+  const status = document.getElementById('suggested-status');
+  if (list) list.innerHTML = `<div class="empty">${escapeHtml(tr('suggestedLoading'))}</div>`;
+  if (status) status.textContent = '';
+  try {
+    const res = await api.getSuggestedToday(suggestedThresholdPayload());
+    state.suggestedPayload = res;
+    if (!state.suggestedBand) state.suggestedBand = res.defaultBand || 'safe';
+    const disc = document.getElementById('suggested-disclaimer');
+    if (disc) disc.textContent = res.disclaimer || tr('sidebarDisclaimer');
+    const wr = document.getElementById('suggested-winrate');
+    if (wr) wr.textContent = res.winRateNote || tr('winRateNote');
+    updateSuggestedBadge();
+    renderSuggestedSegments();
+    renderSuggestedList();
+  } catch (e) {
+    if (list) list.innerHTML = `<div class="empty">${escapeHtml(e.message || String(e))}</div>`;
+  } finally {
+    state.suggestedLoading = false;
+  }
+}
+
+function renderSuggestedList() {
+  const list = document.getElementById('suggested-list');
+  const status = document.getElementById('suggested-status');
+  const blurbEl = document.getElementById('suggested-band-blurb');
+  const flag = document.getElementById('suggested-research-flag');
+  if (!list) return;
+
+  const payload = state.suggestedPayload;
+  const bandId = state.suggestedBand || 'safe';
+  const bandMeta = (payload?.bands || []).find((b) => b.id === bandId);
+  if (blurbEl) blurbEl.textContent = bandMeta?.blurb || '';
+  if (flag) {
+    if (bandId === 'hard' || bandMeta?.research) {
+      flag.classList.remove('hidden');
+      flag.textContent = payload?.hardResearchNote || tr('suggestedHardFlag');
+    } else {
+      flag.classList.add('hidden');
+    }
+  }
+
+  if (!payload) {
+    list.innerHTML = `<div class="empty">${escapeHtml(tr('suggestedLoading'))}</div>`;
+    return;
+  }
+
+  const picks = payload.byBand?.[bandId] || [];
+  const src = (payload.sources || []).join(', ') || '—';
+  if (status) {
+    if (!payload.matchCount) status.textContent = tr('suggestedNoMatches');
+    else {
+      const base = tr('suggestedStatus', {
+        n: picks.length,
+        m: payload.analyzedCount ?? payload.matchCount,
+        src
+      });
+      status.textContent = payload.upcomingNote ? `${base} · ${payload.upcomingNote}` : base;
+    }
+  }
+
+  list.innerHTML = '';
+  if (!picks.length) {
+    list.innerHTML = `<div class="empty">${escapeHtml(tr('suggestedEmpty'))}</div>`;
+    return;
+  }
+
+  for (const s of picks) {
+    const row = document.createElement('div');
+    row.className = `bet-row suggested-row${s.researchOnly ? ' research-row' : ''}`;
+    const oddsText =
+      s.oddsDisplay != null ? tr('bookOdds', { n: s.oddsDisplay }) : tr('fairOdds', { n: s.modelFairOdds ?? '—' });
+    const started = matchStarted(s) || matchStarted({
+      kickoff: s.kickoff,
+      started: s.started,
+      finished: s.finished,
+      notStarted: s.notStarted
+    });
+    const thinBadge = s.sampleThin
+      ? `<span class="thin-badge">${escapeHtml(tr('sampleThinBadge'))}</span>`
+      : '';
+    const riskTag = `<span class="risk-tag${s.researchOnly ? ' research' : ''}">${escapeHtml(
+      suggestedTagLabel(s.suggestedBand || bandId)
+    )}</span>`;
+    row.innerHTML = `
+      <div class="bet-main">
+        <div class="match-teams suggested-match">${escapeHtml(s.matchLabel || `${s.home} vs ${s.away}`)}</div>
+        <div class="market">${escapeHtml(s.market)}${thinBadge} ${riskTag}</div>
+        <div class="selection">${escapeHtml(s.selection)}</div>
+        <div class="reason">${escapeHtml(s.reasoning || '')}</div>
+      </div>
+      <div class="bet-stats">
+        <div class="prob-label">${escapeHtml(tr('estProb'))}</div>
+        <div class="prob">${s.probability}%</div>
+        <div class="odds">${escapeHtml(oddsText)}</div>
+      </div>
+      <button class="btn primary" ${started ? 'disabled' : ''}>${escapeHtml(
+        started ? tr('cannotAddStarted') : tr('add')
+      )}</button>
+    `;
+    const addBtn = row.querySelector('button');
+    addBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (started) {
+        addBtn.textContent = tr('cannotAddStarted');
+        addBtn.disabled = true;
+        return;
+      }
+      if (!passesCartProbFilter(s)) {
+        addBtn.textContent = tr('blockedByProbFilter');
+        setTimeout(() => {
+          if (!addBtn.disabled) addBtn.textContent = tr('add');
+        }, 1600);
+        return;
+      }
+      const payloadBet = {
+        ...s,
+        riskLevel: s.riskLevel || bandMeta?.historyRiskLevel || 1,
+        cartOdds: s.cartOdds != null ? s.cartOdds : s.oddsDisplay != null ? s.oddsDisplay : s.modelFairOdds
+      };
+      const res = await api.addToCoupon(payloadBet);
       if (res && res.ok === false && res.error === 'started') {
         addBtn.textContent = tr('cannotAddStarted');
         addBtn.disabled = true;

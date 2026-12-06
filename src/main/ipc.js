@@ -2,6 +2,7 @@ const { shell } = require('electron');
 const { getCatalog, highlightlyUnlockProbeShape } = require('../data/catalog');
 const { getTodayMatches, matchHasStarted } = require('../services/matches');
 const { analyzeMatch } = require('../services/analysis');
+const { buildSuggestedToday } = require('../services/suggested');
 const { testHighlightly, testOddsApi, testPandascore } = require('../services/providers');
 const {
   createHistoryEntry,
@@ -108,6 +109,11 @@ function registerIpc(ipcMain, store) {
   ipcMain.handle('match:analyze', async (_e, payload) => {
     const keys = store.get('apiKeys') || {};
     return analyzeMatch(payload, keys, store, getLocale(store));
+  });
+
+  ipcMain.handle('suggested:today', async (_e, opts = {}) => {
+    const keys = store.get('apiKeys') || {};
+    return buildSuggestedToday(keys, getLocale(store), opts || {});
   });
 
   ipcMain.handle('coupon:get', () => {

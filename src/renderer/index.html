@@ -32,6 +32,7 @@
 
       <nav class="nav">
         <button class="nav-btn active" data-view="flow"><span data-i18n="navMatches">Maçlar</span></button>
+        <button class="nav-btn" data-view="suggested"><span data-i18n="navSuggested">Önerilen</span> <span id="suggested-count" class="badge">0</span></button>
         <button class="nav-btn" data-view="coupon"><span data-i18n="navCart">Sepet / Kombin</span> <span id="coupon-count" class="badge">0</span></button>
         <button class="nav-btn" data-view="profile"><span data-i18n="navProfile">Profil</span></button>
         <button class="nav-btn" data-view="history"><span data-i18n="navHistory">Geçmiş</span> <span id="history-count" class="badge">0</span></button>
@@ -118,6 +119,35 @@
           </div>
           <div class="bet-list" id="bet-list"></div>
         </div>
+      </section>
+
+      <section id="view-suggested" class="view">
+        <div class="row-between">
+          <div>
+            <p class="lede" data-i18n="suggestedLede">Bugünün analizinden oynamaya değer kısa liste. Güvenli = en güvenilir — kaybetmez demek değil.</p>
+            <p class="tiny scoreboard-note" data-i18n="suggestedDisclaimer"></p>
+          </div>
+          <button class="btn ghost" id="btn-refresh-suggested" data-i18n="refresh">Yenile</button>
+        </div>
+        <p class="winrate-note" id="suggested-winrate" data-i18n="winRateNote"></p>
+        <div class="disclaimer" id="suggested-disclaimer"></div>
+        <div class="suggested-segments" id="suggested-segments" role="tablist"></div>
+        <div class="cart-filter-row suggested-threshold-row">
+          <label for="suggested-threshold">
+            <span data-i18n="suggestedThreshold">Yalnızca olasılık ≥ (bu bant)</span>
+          </label>
+          <select id="suggested-threshold">
+            <option value="band" data-i18n="suggestedThresholdBand">Bant varsayılanı</option>
+            <option value="off" data-i18n="cartProbOff">Kapalı</option>
+            <option value="0.65" data-i18n="cartProbSafe">Güvenli (≥%65)</option>
+            <option value="0.52" data-i18n="cartProbModerate">Orta (≥%52)</option>
+            <option value="0.40">≥ %40</option>
+          </select>
+        </div>
+        <p class="tiny muted" id="suggested-band-blurb"></p>
+        <p class="tiny research-flag hidden" id="suggested-research-flag" data-i18n="suggestedHardFlag"></p>
+        <div id="suggested-status" class="status-line"></div>
+        <div class="bet-list" id="suggested-list"></div>
       </section>
 
       <section id="view-coupon" class="view">

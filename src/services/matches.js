@@ -375,8 +375,57 @@ function matchHasStarted(match) {
   return t <= Date.now();
 }
 
+/**
+ * Next not-started fixtures within a horizon (default 48h).
+ * Used by Suggested when “today” only has already-started leftovers.
+ */
+async function getUpcomingNotStarted(leagueId, keys, { withinMs = 48 * 60 * 60 * 1000 } = {}) {
+  const found = findLeague(leagueId);
+  if (!found) return { ok: false, error: 'Unknown league', matches: [] };
+  const { league } = found;
+  const now = Date.now();
+  const until = now + withinMs;
+
+  const keepUpcoming = (list) =>
+    (list || []).filter((m) => {
+      if (m.finished || matchHasStarted(m)) return false;
+      if (!m.kickoff) return false;
+      const t = new Date(m.kickoff).getTime();
+      if (Number.isNaN(t)) return false;
+      return t > now && t <= until;
+    });
+
+  if (league.provider === 'openligadb' && league.shortcut) {
+    const season = seasonYearForOpenLiga();
+    const seasonRes = await openLigaGet(`getmatchdata/${league.shortcut}/${season}`, {
+      cacheKey: `oldb-season-${league.shortcut}-${season}`,
+      maxAgeMs: 6 * 60 * 60 * 1000
+    });
+    if (!seasonRes.ok) return { ok: false, error: seasonRes.error, matches: [] };
+    const mapped = (Array.isArray(seasonRes.data) ? seasonRes.data : []).map((m) =>
+      mapOpenLigaMatch(m, league)
+    );
+    return {
+      ok: true,
+      matches: keepUpcoming(mapped),
+      source: seasonRes.cached ? 'openligadb-cache-upcoming' : 'openligadb-upcoming',
+      season
+    };
+  }
+
+  // For keyed providers, reuse today/upcoming endpoints and keep not-started in window.
+  const today = await getTodayMatches(leagueId, keys);
+  if (!today.ok) return today;
+  return {
+    ok: true,
+    matches: keepUpcoming(today.matches),
+    source: `${today.source || league.provider}-upcoming`
+  };
+}
+
 module.exports = {
   getTodayMatches,
+  getUpcomingNotStarted,
   getOpenLigaToday,
   getHighlightlyToday,
   getPandascoreToday,

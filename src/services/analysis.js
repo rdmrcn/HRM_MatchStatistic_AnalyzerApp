@@ -14,6 +14,73 @@ const RISK_THRESHOLDS = {
   4: { min: 0, max: 0.32, maxItems: 4, fill: true, minDataScore: 0 }
 };
 
+/**
+ * Suggested tab segments — mapped onto the tightened win-rate bands (do not loosen).
+ * Safe → RISK 1; Medium → Moderate (RISK 2); Medium-Hard sits between Moderate floor
+ * and Bold; Hard ≈ Bold/Longshot (research / low win-rate).
+ * History Moderate 7/10 scorecard applies to Medium + Medium-Hard (historyRiskLevel 2).
+ */
+const SUGGESTED_BANDS = {
+  safe: {
+    id: 'safe',
+    key: 'safe',
+    riskLevel: 1,
+    historyRiskLevel: 1,
+    min: RISK_THRESHOLDS[1].min,
+    max: RISK_THRESHOLDS[1].max,
+    maxItems: 8,
+    perMatch: 1,
+    fill: false,
+    minDataScore: RISK_THRESHOLDS[1].minDataScore,
+    defaultThreshold: RISK_THRESHOLDS[1].min,
+    research: false
+  },
+  medium: {
+    id: 'medium',
+    key: 'medium',
+    riskLevel: 2,
+    historyRiskLevel: 2,
+    min: RISK_THRESHOLDS[2].min,
+    max: RISK_THRESHOLDS[2].max,
+    maxItems: 8,
+    perMatch: 1,
+    fill: false,
+    minDataScore: RISK_THRESHOLDS[2].minDataScore,
+    defaultThreshold: RISK_THRESHOLDS[2].min,
+    research: false
+  },
+  mediumHard: {
+    id: 'mediumHard',
+    key: 'mediumHard',
+    riskLevel: 2,
+    historyRiskLevel: 2,
+    min: 0.4,
+    max: RISK_THRESHOLDS[2].min,
+    maxItems: 8,
+    perMatch: 2,
+    fill: false,
+    minDataScore: 0.5,
+    defaultThreshold: 0.4,
+    research: false
+  },
+  hard: {
+    id: 'hard',
+    key: 'hard',
+    riskLevel: 3,
+    historyRiskLevel: 3,
+    min: 0,
+    max: RISK_THRESHOLDS[3].max,
+    maxItems: 10,
+    perMatch: 2,
+    fill: true,
+    minDataScore: 0,
+    defaultThreshold: null,
+    research: true
+  }
+};
+
+const SUGGESTED_BAND_ORDER = ['safe', 'medium', 'mediumHard', 'hard'];
+
 /** Cart “only add if probability ≥ X” presets aligned with Safe / Moderate. */
 const CART_PROB_PRESETS = {
   off: null,
@@ -256,7 +323,7 @@ function strengthFromContext(ctx, side) {
   return score;
 }
 
-function buildFootballMarkets(match, ctx, riskLevel, bookOdds) {
+function footballCandidates(match, ctx) {
   const hs = strengthFromContext(ctx, 'home');
   const as = strengthFromContext(ctx, 'away');
   const [pH, pD, pA] = softmax3(hs, (hs + as) / 2 - 0.35, as);
@@ -275,7 +342,7 @@ function buildFootballMarkets(match, ctx, riskLevel, bookOdds) {
   const pBtts = clamp(1 - Math.exp(-expHome) - Math.exp(-expAway) + Math.exp(-(expHome + expAway)), 0.28, 0.78);
   const pHomeFh = clamp(pH * 0.72 + 0.08, 0.18, 0.62);
 
-  const candidates = [
+  return [
     {
       market: 'Match Winner',
       selection: match.home,
@@ -325,8 +392,10 @@ function buildFootballMarkets(match, ctx, riskLevel, bookOdds) {
       reasoning: `Low-scoring lean if expected total stays near ${expTotal.toFixed(2)}.`
     }
   ];
+}
 
-  return pickByRisk(candidates, riskLevel, bookOdds, match, ctx);
+function buildFootballMarkets(match, ctx, riskLevel, bookOdds) {
+  return pickByRisk(footballCandidates(match, ctx), riskLevel, bookOdds, match, ctx);
 }
 
 function reasonWinner(name, form, standing, side) {
@@ -342,7 +411,7 @@ function ctxH2HHint(form) {
   return Boolean(form?.played);
 }
 
-function buildBasketballMarkets(match, ctx, riskLevel, bookOdds) {
+function basketballCandidates(match, ctx) {
   // Use form if present; otherwise deterministic hash-based prior so we never invent "live" scores
   const seed = hashStr(`${match.id}:${match.home}:${match.away}`);
   const baseTotal = 220 + (seed % 25) - 8;
@@ -359,7 +428,7 @@ function buildBasketballMarkets(match, ctx, riskLevel, bookOdds) {
     ? `Form signal: ${ctx.homeForm.sequence}`
     : 'Limited basketball form from free endpoints; totals use a transparent model prior, not invented box scores.';
 
-  const candidates = [
+  return [
     {
       market: 'Totals',
       selection: 'Over 160',
@@ -397,11 +466,13 @@ function buildBasketballMarkets(match, ctx, riskLevel, bookOdds) {
       reasoning: `Away under lean vs ${expAway.toFixed(0)} expected.`
     }
   ];
-
-  return pickByRisk(candidates, riskLevel, bookOdds, match, ctx);
 }
 
-function buildEsportsMarkets(match, ctx, riskLevel, bookOdds) {
+function buildBasketballMarkets(match, ctx, riskLevel, bookOdds) {
+  return pickByRisk(basketballCandidates(match, ctx), riskLevel, bookOdds, match, ctx);
+}
+
+function esportsCandidates(match, _ctx) {
   // Transparent prior from team-name hash — never invent live map scores.
   const seed = hashStr(`${match.id}:${match.home}:${match.away}:${match.tournament || ''}`);
   const homeEdge = ((seed % 21) - 10) / 100; // -0.10 .. +0.10
@@ -411,7 +482,7 @@ function buildEsportsMarkets(match, ctx, riskLevel, bookOdds) {
   const pOver25Maps = clamp(0.42 + ((seed >> 5) % 16) / 100, 0.35, 0.62);
 
   const tourney = match.tournament ? ` (${match.tournament})` : '';
-  const candidates = [
+  return [
     {
       market: 'Match Winner',
       selection: match.home,
@@ -443,8 +514,16 @@ function buildEsportsMarkets(match, ctx, riskLevel, bookOdds) {
       reasoning: 'Short-series lean when favorites dominate early maps.'
     }
   ];
+}
 
-  return pickByRisk(candidates, riskLevel, bookOdds, match, ctx);
+function buildEsportsMarkets(match, ctx, riskLevel, bookOdds) {
+  return pickByRisk(esportsCandidates(match, ctx), riskLevel, bookOdds, match, ctx);
+}
+
+function candidatesForSport(sport, match, ctx) {
+  if (sport === 'basketball') return basketballCandidates(match, ctx);
+  if (sport === 'esports') return esportsCandidates(match, ctx);
+  return footballCandidates(match, ctx);
 }
 
 /**
@@ -520,16 +599,50 @@ function hitFriendlyWeight(candidate) {
   return 1;
 }
 
-function pickByRisk(candidates, riskLevel, bookOdds, match, ctx) {
-  const bandCfg = RISK_THRESHOLDS[Number(riskLevel)] || RISK_THRESHOLDS[1];
-  const data = assessDataConfidence(ctx);
+function materializeSuggestion(c, match, bookOdds, data, meta = {}) {
+  const modelOdds = fairOdds(c.probability);
+  const book = findBookOdds(bookOdds, c);
+  return {
+    matchId: match.id,
+    matchLabel: `${match.home} vs ${match.away}`,
+    market: c.market,
+    selection: c.selection,
+    probability: Math.round(c.probability * 1000) / 10,
+    probabilityRaw: c.probability,
+    modelFairOdds: modelOdds,
+    bookOdds: book,
+    oddsDisplay: book != null ? book : null,
+    oddsNote:
+      book != null
+        ? 'Bookmaker odds from The Odds API'
+        : 'Bookmaker odds not available without a key — showing model fair odds only',
+    reasoning: c.reasoning,
+    sampleThin: data.thin,
+    dataConfidence: data.score,
+    dataParts: data.parts,
+    kickoff: match.kickoff,
+    home: match.home,
+    away: match.away,
+    leagueId: match.leagueId || null,
+    leagueName: match.leagueName || null,
+    sport: match.sport || meta.sport || null,
+    provider: match.provider || null,
+    started: match.started,
+    finished: match.finished,
+    notStarted: match.notStarted,
+    cartOdds: book != null ? book : modelOdds,
+    ...meta
+  };
+}
+
+function filterBandCandidates(candidates, bandCfg, data, riskLevelForFill = 1) {
   const ranked = [...candidates]
     .map((c) => ({ ...c, rankScore: c.probability * hitFriendlyWeight(c) }))
     .sort((a, b) => b.rankScore - a.rankScore || b.probability - a.probability);
 
   let band = ranked.filter((c) => c.probability >= bandCfg.min && c.probability < bandCfg.max);
 
-  // Safe / Moderate: withhold when supporting data is too thin unless p is extremely high.
+  // Safe / Moderate / Suggested hit-rate bands: withhold when data is too thin unless p is extreme.
   if (bandCfg.minDataScore > 0) {
     band = band.filter((c) => {
       if (data.score >= bandCfg.minDataScore) return true;
@@ -537,45 +650,56 @@ function pickByRisk(candidates, riskLevel, bookOdds, match, ctx) {
     });
   }
 
-  band = band.slice(0, bandCfg.maxItems);
+  const maxItems = bandCfg.maxItems || 3;
+  band = band.slice(0, maxItems);
 
-  // Only Bold / Longshot pad with nearby candidates so research views stay populated.
+  // Only research / fill bands pad with nearby candidates.
   if (bandCfg.fill && band.length < 3) {
-    const start = clamp((Number(riskLevel) - 1) * 2, 0, Math.max(0, ranked.length - 3));
-    const padded = ranked.slice(start, start + bandCfg.maxItems);
+    const start = clamp((Number(riskLevelForFill) - 1) * 2, 0, Math.max(0, ranked.length - 3));
+    const padded = ranked.slice(start, start + maxItems);
     const seen = new Set(band.map((c) => `${c.market}|${c.selection}`));
     for (const c of padded) {
       const key = `${c.market}|${c.selection}`;
       if (seen.has(key)) continue;
       band.push(c);
       seen.add(key);
-      if (band.length >= bandCfg.maxItems) break;
+      if (band.length >= maxItems) break;
     }
   }
 
-  return band.map((c) => {
-    const modelOdds = fairOdds(c.probability);
-    const book = findBookOdds(bookOdds, c);
-    return {
-      matchId: match.id,
-      matchLabel: `${match.home} vs ${match.away}`,
-      market: c.market,
-      selection: c.selection,
-      probability: Math.round(c.probability * 1000) / 10,
-      probabilityRaw: c.probability,
-      modelFairOdds: modelOdds,
-      bookOdds: book,
-      oddsDisplay: book != null ? book : null,
-      oddsNote:
-        book != null
-          ? 'Bookmaker odds from The Odds API'
-          : 'Bookmaker odds not available without a key — showing model fair odds only',
-      reasoning: c.reasoning,
-      sampleThin: data.thin,
-      dataConfidence: data.score,
-      dataParts: data.parts
-    };
-  });
+  return band;
+}
+
+function pickByRisk(candidates, riskLevel, bookOdds, match, ctx) {
+  const bandCfg = RISK_THRESHOLDS[Number(riskLevel)] || RISK_THRESHOLDS[1];
+  const data = assessDataConfidence(ctx);
+  const band = filterBandCandidates(candidates, bandCfg, data, riskLevel);
+  return band.map((c) => materializeSuggestion(c, match, bookOdds, data, { riskLevel: Number(riskLevel) }));
+}
+
+/**
+ * Bucket one match's market candidates into Suggested Safe / Medium / Medium-Hard / Hard.
+ * Safe prefers a single highest-prob leg per match.
+ */
+function bucketSuggestedBands(candidates, match, bookOdds, ctx, sport) {
+  const data = assessDataConfidence(ctx);
+  const byBand = {};
+  for (const id of SUGGESTED_BAND_ORDER) {
+    const cfg = SUGGESTED_BANDS[id];
+    let picked = filterBandCandidates(candidates, cfg, data, cfg.riskLevel);
+    if (cfg.perMatch && picked.length > cfg.perMatch) {
+      picked = picked.slice(0, cfg.perMatch);
+    }
+    byBand[id] = picked.map((c) =>
+      materializeSuggestion(c, match, bookOdds, data, {
+        sport,
+        riskLevel: cfg.historyRiskLevel,
+        suggestedBand: id,
+        researchOnly: Boolean(cfg.research)
+      })
+    );
+  }
+  return { byBand, data };
 }
 
 function findBookOdds(bookOdds, candidate) {
@@ -630,6 +754,38 @@ async function fetchBookOdds(match, keys) {
   }
 }
 
+async function loadAnalysisContext(match, league, keys, loc) {
+  if (league.provider === 'openligadb') {
+    return { ok: true, ctx: await loadOpenLigaContext(match, league) };
+  }
+  if (league.provider === 'pandascore') {
+    if (!keys.pandascore) {
+      return { ok: false, locked: true, error: t(loc, 'lockNeedsPandascoreShort') };
+    }
+    return {
+      ok: true,
+      ctx: {
+        homeForm: { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' },
+        awayForm: { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' },
+        homeStanding: null,
+        awayStanding: null,
+        h2h: [],
+        lineups: null,
+        lineupsNote:
+          loc === 'tr'
+            ? 'CS kadro/form PandaScore ücretsiz planda sınırlı.'
+            : 'CS roster/form limited on PandaScore free fixtures.',
+        source: 'pandascore',
+        notes: []
+      }
+    };
+  }
+  if (keys.highlightly) {
+    return { ok: true, ctx: await loadHighlightlyContext(match, league, keys.highlightly) };
+  }
+  return { ok: false, locked: true, error: t(loc, 'lockNeedsHighlightlyShort') };
+}
+
 async function analyzeMatch(payload, keys, _store, locale = 'tr') {
   const { match, riskLevel = 1 } = payload;
   const found = findLeague(match.leagueId);
@@ -639,29 +795,9 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
   const levels = riskLevelsForLocale(loc);
   const risk = levels.find((r) => r.id === Number(riskLevel)) || levels[0];
 
-  let ctx;
-  if (league.provider === 'openligadb') {
-    ctx = await loadOpenLigaContext(match, league);
-  } else if (league.provider === 'pandascore') {
-    if (!keys.pandascore) {
-      return { ok: false, locked: true, error: t(loc, 'lockNeedsPandascoreShort') };
-    }
-    ctx = {
-      homeForm: { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' },
-      awayForm: { played: 0, pts: 0, gf: 0, ga: 0, sequence: '' },
-      homeStanding: null,
-      awayStanding: null,
-      h2h: [],
-      lineups: null,
-      lineupsNote: loc === 'tr' ? 'CS kadro/form PandaScore ücretsiz planda sınırlı.' : 'CS roster/form limited on PandaScore free fixtures.',
-      source: 'pandascore',
-      notes: []
-    };
-  } else if (keys.highlightly) {
-    ctx = await loadHighlightlyContext(match, league, keys.highlightly);
-  } else {
-    return { ok: false, locked: true, error: t(loc, 'lockNeedsHighlightlyShort') };
-  }
+  const loaded = await loadAnalysisContext(match, league, keys, loc);
+  if (!loaded.ok) return loaded;
+  const ctx = loaded.ctx;
 
   const book = await fetchBookOdds(match, keys);
   const sport = league.sport || match.sport || 'football';
@@ -712,11 +848,47 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
   };
 }
 
+/**
+ * Analyze one unfinished match into all Suggested bands (single context/odds fetch).
+ */
+async function analyzeMatchSuggested(match, keys, locale = 'tr') {
+  const found = findLeague(match.leagueId);
+  if (!found) return { ok: false, error: 'Unknown league' };
+  const { league } = found;
+  const loc = locale === 'en' ? 'en' : 'tr';
+  const loaded = await loadAnalysisContext(match, league, keys, loc);
+  if (!loaded.ok) return loaded;
+  const ctx = loaded.ctx;
+  const book = await fetchBookOdds(match, keys);
+  const sport = league.sport || match.sport || 'football';
+  const enrichedMatch = {
+    ...match,
+    leagueId: match.leagueId || league.id,
+    leagueName: match.leagueName || league.name,
+    sport,
+    provider: match.provider || league.provider
+  };
+  const candidates = candidatesForSport(sport, enrichedMatch, ctx);
+  const { byBand, data } = bucketSuggestedBands(candidates, enrichedMatch, book.odds, ctx, sport);
+  return {
+    ok: true,
+    match: enrichedMatch,
+    byBand,
+    oddsNote: book.note,
+    dataConfidence: data.score,
+    sampleThin: data.thin
+  };
+}
+
 module.exports = {
   analyzeMatch,
+  analyzeMatchSuggested,
   RISK_LEVELS,
   RISK_THRESHOLDS,
+  SUGGESTED_BANDS,
+  SUGGESTED_BAND_ORDER,
   CART_PROB_PRESETS,
   riskLevelsForLocale,
-  assessDataConfidence
+  assessDataConfidence,
+  bucketSuggestedBands
 };

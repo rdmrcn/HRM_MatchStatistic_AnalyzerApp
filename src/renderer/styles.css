@@ -439,6 +439,52 @@ body {
 }
 .risk-btn.active .rblurb { color: #0a2e16; }
 
+.suggested-segments {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin: 0.75rem 0 0.55rem;
+  max-width: 48rem;
+}
+.suggested-seg .seg-count {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--pitch-bright);
+  margin-top: 0.1rem;
+}
+.suggested-seg.active .seg-count { color: #0a2e16; }
+.suggested-threshold-row { margin-top: 0.15rem; }
+.suggested-match {
+  margin-bottom: 0.25rem;
+  color: var(--chalk);
+}
+.risk-tag {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.08rem 0.35rem;
+  border: 1px solid rgba(88, 180, 110, 0.55);
+  color: var(--pitch-bright);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  font-family: var(--mono);
+}
+.risk-tag.research {
+  border-color: rgba(196, 92, 62, 0.55);
+  color: #f0b8a8;
+  border-style: dashed;
+}
+.research-flag {
+  color: #f0b8a8;
+  margin: 0.25rem 0 0.55rem;
+  font-family: var(--mono);
+}
+.suggested-row.research-row {
+  border-style: dashed;
+  opacity: 0.95;
+}
+
 .disclaimer {
   margin: 0.9rem 0 0.45rem;
   padding: 0.8rem 0.95rem;
