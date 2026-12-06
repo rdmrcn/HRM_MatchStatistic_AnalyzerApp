@@ -1,3 +1,21 @@
+# HRM Match Statistic Analyzer App
+
+Desktop bet-analytics app for football and basketball (Electron). Built for Reha Demircan — first shipped version.
+
+**On Windows:** install with `dist/BetAnalytics-Setup-1.0.0.exe` (per-user, Desktop + Start Menu shortcuts), or from source:
+
+```bash
+npm install
+npm run build
+npm run dist:win
+```
+
+Use `C:\Program Files\nodejs\node.exe` if the shell resolves a different Node.
+
+**Data:** OpenLigaDB works key-free (German leagues). Optional free keys in Setup: [Highlightly](https://highlightly.net/), [The Odds API](https://the-odds-api.com/).
+
+---
+
 # Bet Analytics
 
 Desktop Electron app for football and basketball match betting analytics.
