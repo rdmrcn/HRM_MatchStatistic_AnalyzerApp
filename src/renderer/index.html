@@ -30,6 +30,14 @@
         <button type="button" class="lang-btn active" data-lang="tr" id="lang-tr">TR</button>
       </div>
 
+      <div class="theme-toggle" role="group" aria-label="Theme" id="theme-toggle">
+        <span class="theme-label" data-i18n="themeLabel">Tema</span>
+        <button type="button" class="theme-btn active" data-theme="original" title="Original">O</button>
+        <button type="button" class="theme-btn" data-theme="retro" title="Retro">R</button>
+        <button type="button" class="theme-btn" data-theme="mackolik" title="Mackolik">M</button>
+        <button type="button" class="theme-btn" data-theme="nesine" title="Nesine">N</button>
+      </div>
+
       <nav class="nav">
         <button class="nav-btn active" data-view="flow"><span data-i18n="navMatches">Maçlar</span></button>
         <button class="nav-btn" data-view="suggested"><span data-i18n="navSuggested">Önerilen</span> <span id="suggested-count" class="badge">0</span></button>
@@ -40,6 +48,7 @@
       </nav>
 
       <div class="sidebar-foot">
+        <p class="app-version" id="app-version">v1.7.0</p>
         <p class="tiny muted" data-i18n="sidebarDisclaimer">Tahmini olasılıklar. Kumar tavsiyesi değildir.</p>
       </div>
     </aside>
@@ -48,7 +57,8 @@
       <header class="topbar">
         <div>
           <h1 id="view-title">Maçlar</h1>
-          <p id="view-sub" class="muted">Spor → ülke → lig → bugünkü maçlar</p>
+          <p id="view-sub" class="muted">Spor → ülke → lig → 3 günlük fikstür</p>
+          <div class="day-segments day-segments-top" id="day-segments-top" role="tablist" aria-label="Day"></div>
         </div>
         <div class="topbar-right">
           <span id="cap-pills" class="pills"></span>
@@ -95,6 +105,8 @@
             </div>
             <button class="btn ghost" id="btn-refresh-matches" data-i18n="refresh">Yenile</button>
           </div>
+          <div class="day-segments" id="day-segments" role="tablist" aria-label="Day"></div>
+          <p class="tiny muted" id="day-coupon-hint" data-i18n="dayCouponHint">Bugün ve sonraki günlerden bahisleri aynı sepette toplayabilirsiniz.</p>
           <div id="match-status" class="status-line"></div>
           <div class="match-list" id="match-list"></div>
         </div>
@@ -238,6 +250,16 @@
           <label><span data-i18n="homeCountry">Ülke odağı</span>
             <input id="profile-country" type="text" maxlength="40" />
           </label>
+          <label><span data-i18n="themeLabel">Tema</span>
+            <select id="profile-theme">
+              <option value="original" data-i18n="themeOriginal">Orijinal</option>
+              <option value="retro" data-i18n="themeRetro">Retro 90’lar</option>
+              <option value="mackolik" data-i18n="themeMackolik">Mackolik tonu</option>
+              <option value="nesine" data-i18n="themeNesine">Nesine tonu</option>
+            </select>
+          </label>
+          <p class="tiny muted" data-i18n="themeNote">Palet / his — ticari marka veya logo kopyası değil.</p>
+          <p class="tiny muted" id="profile-version-line"></p>
           <button class="btn primary" id="btn-save-profile" data-i18n="saveProfile">Profili kaydet</button>
           <p id="profile-saved" class="status-line"></p>
         </div>

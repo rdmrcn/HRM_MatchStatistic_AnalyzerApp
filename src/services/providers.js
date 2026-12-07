@@ -251,12 +251,65 @@ async function testPandascore(apiKey) {
   }
 }
 
+/** Calendar YYYY-MM-DD in Europe/Istanbul (never invents fixtures). */
+function istanbulYmd(date = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Istanbul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(date);
+  } catch {
+    const d = date instanceof Date ? date : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+}
+
 function todayIso() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return dayIsoOffset(0);
+}
+
+/** Day 0 = today (Istanbul), Day 1 = tomorrow, Day 2 = day after. */
+function dayIsoOffset(offsetDays = 0) {
+  const base = istanbulYmd(new Date());
+  const [y, m, d] = base.split('-').map(Number);
+  const utc = Date.UTC(y, m - 1, d + Number(offsetDays || 0));
+  const dd = new Date(utc);
+  return `${dd.getUTCFullYear()}-${String(dd.getUTCMonth() + 1).padStart(2, '0')}-${String(
+    dd.getUTCDate()
+  ).padStart(2, '0')}`;
+}
+
+/** Short month labels for day tabs (Europe/Istanbul). */
+function formatDayTabLabel(dayIso, locale = 'tr', offset = 0) {
+  const [y, m, d] = String(dayIso).split('-').map(Number);
+  const monthsTr = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const mon = locale === 'en' ? monthsEn[m - 1] : monthsTr[m - 1];
+  const dayNum = d;
+  if (locale === 'en') {
+    if (offset === 0) return `Today · ${dayNum} ${mon}`;
+    if (offset === 1) return `Tomorrow · ${dayNum} ${mon}`;
+    return `Day after · ${dayNum} ${mon}`;
+  }
+  if (offset === 0) return `Bugün · ${dayNum} ${mon}`;
+  if (offset === 1) return `Yarın · ${dayNum} ${mon}`;
+  return `Öbür gün · ${dayNum} ${mon}`;
+}
+
+function rollingDaySegments(locale = 'tr') {
+  return [0, 1, 2].map((offset) => {
+    const day = dayIsoOffset(offset);
+    return {
+      offset,
+      day,
+      label: formatDayTabLabel(day, locale, offset)
+    };
+  });
 }
 
 function seasonYearForOpenLiga() {
@@ -297,6 +350,10 @@ module.exports = {
   testOddsApi,
   testPandascore,
   todayIso,
+  dayIsoOffset,
+  istanbulYmd,
+  formatDayTabLabel,
+  rollingDaySegments,
   seasonYearForOpenLiga,
   highlightlyCooldownRemainingMs,
   noteHighlightlyRateLimit,

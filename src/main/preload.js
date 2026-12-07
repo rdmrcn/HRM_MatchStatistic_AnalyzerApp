@@ -3,6 +3,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   getLocale: () => ipcRenderer.invoke('locale:get'),
   setLocale: (locale) => ipcRenderer.invoke('locale:set', locale),
+  getTheme: () => ipcRenderer.invoke('theme:get'),
+  setTheme: (theme) => ipcRenderer.invoke('theme:set', theme),
+  getAppVersion: () => ipcRenderer.invoke('app:version'),
+  getDaySegments: () => ipcRenderer.invoke('days:segments'),
   getProfile: () => ipcRenderer.invoke('profile:get'),
   saveProfile: (profile) => ipcRenderer.invoke('profile:save', profile),
   getKeys: () => ipcRenderer.invoke('keys:get'),
@@ -11,7 +15,7 @@ contextBridge.exposeInMainWorld('api', {
   testOddsApi: () => ipcRenderer.invoke('keys:testOddsApi'),
   testPandascore: () => ipcRenderer.invoke('keys:testPandascore'),
   getCatalog: () => ipcRenderer.invoke('catalog:get'),
-  getMatches: (leagueId) => ipcRenderer.invoke('matches:today', leagueId),
+  getMatches: (leagueId, opts) => ipcRenderer.invoke('matches:today', leagueId, opts || {}),
   analyzeMatch: (payload) => ipcRenderer.invoke('match:analyze', payload),
   getSuggestedToday: (opts) => ipcRenderer.invoke('suggested:today', opts),
   getCoupon: () => ipcRenderer.invoke('coupon:get'),
@@ -24,7 +28,7 @@ contextBridge.exposeInMainWorld('api', {
   playHistory: (payload) => ipcRenderer.invoke('history:play', payload),
   settleHistory: () => ipcRenderer.invoke('history:settle'),
   manualSettleHistory: (payload) => ipcRenderer.invoke('history:manualSettle', payload),
-  getLiveTicker: () => ipcRenderer.invoke('ticker:today'),
+  getLiveTicker: (opts) => ipcRenderer.invoke('ticker:today', opts || {}),
   resolveTickerItem: (item) => ipcRenderer.invoke('ticker:resolve', item),
   unlockProbe: (leagueId) => ipcRenderer.invoke('unlock:probe', leagueId),
   openExternal: (url) => ipcRenderer.invoke('shell:open', url)

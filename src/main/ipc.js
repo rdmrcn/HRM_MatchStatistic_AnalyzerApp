@@ -1,9 +1,10 @@
-const { shell } = require('electron');
+const path = require('path');
+const { app, shell } = require('electron');
 const { getCatalog, highlightlyUnlockProbeShape } = require('../data/catalog');
 const { getTodayMatches, matchHasStarted } = require('../services/matches');
 const { analyzeMatch } = require('../services/analysis');
 const { buildSuggestedToday } = require('../services/suggested');
-const { testHighlightly, testOddsApi, testPandascore } = require('../services/providers');
+const { testHighlightly, testOddsApi, testPandascore, rollingDaySegments } = require('../services/providers');
 const {
   createHistoryEntry,
   settleAll,
@@ -13,6 +14,28 @@ const {
   comboOdds
 } = require('../services/history');
 const { buildLiveTicker, resolveTickerMatch } = require('../services/ticker');
+
+const THEMES = new Set(['original', 'retro', 'mackolik', 'nesine']);
+
+function normalizeTheme(theme) {
+  const t = String(theme || 'original').toLowerCase();
+  return THEMES.has(t) ? t : 'original';
+}
+
+/** Always prefer package.json — `electron scripts/...` makes app.getVersion() return Electron’s version. */
+function readPackageVersion() {
+  try {
+    const pkg = require(path.join(__dirname, '..', '..', 'package.json'));
+    if (pkg?.version) return String(pkg.version);
+  } catch {
+    /* ignore */
+  }
+  try {
+    return app.getVersion() || '1.7.0';
+  } catch {
+    return '1.7.0';
+  }
+}
 
 function maskKey(key) {
   if (!key) return '';
@@ -43,6 +66,17 @@ function registerIpc(ipcMain, store) {
     store.set('locale', loc);
     return loc;
   });
+
+  ipcMain.handle('theme:get', () => normalizeTheme(store.get('theme')));
+  ipcMain.handle('theme:set', (_e, theme) => {
+    const next = normalizeTheme(theme);
+    store.set('theme', next);
+    return next;
+  });
+
+  ipcMain.handle('app:version', () => readPackageVersion());
+
+  ipcMain.handle('days:segments', () => rollingDaySegments(getLocale(store)));
 
   ipcMain.handle('profile:get', () => store.get('profile'));
   ipcMain.handle('profile:save', (_e, profile) => {
@@ -102,9 +136,10 @@ function registerIpc(ipcMain, store) {
     });
   });
 
-  ipcMain.handle('matches:today', async (_e, leagueId) => {
+  ipcMain.handle('matches:today', async (_e, leagueId, opts = {}) => {
     const keys = store.get('apiKeys') || {};
-    return getTodayMatches(leagueId, keys);
+    const dayOffset = Number.isFinite(Number(opts?.dayOffset)) ? Number(opts.dayOffset) : 0;
+    return getTodayMatches(leagueId, keys, { dayOffset });
   });
 
   ipcMain.handle('match:analyze', async (_e, payload) => {
@@ -217,9 +252,10 @@ function registerIpc(ipcMain, store) {
     return { ok: true, entry: result.entry, entries: history, stats: computeTrustStats(history) };
   });
 
-  ipcMain.handle('ticker:today', async () => {
+  ipcMain.handle('ticker:today', async (_e, opts = {}) => {
     const keys = store.get('apiKeys') || {};
-    return buildLiveTicker(keys, getLocale(store));
+    const dayOffset = Number.isFinite(Number(opts?.dayOffset)) ? Number(opts.dayOffset) : 0;
+    return buildLiveTicker(keys, getLocale(store), { dayOffset });
   });
 
   ipcMain.handle('ticker:resolve', (_e, item) => resolveTickerMatch(item));

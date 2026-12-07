@@ -11,6 +11,7 @@ const store = new Store({
     coupon: [],
     history: [],
     locale: 'tr',
+    theme: 'original',
     cacheMeta: {}
   }
 });

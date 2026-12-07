@@ -12,7 +12,9 @@ const POPULAR_LEAGUE_IDS = [
   'bl1',
   'nhl',
   'bl2',
+  'uefa-ucl',
   'eng-pl',
+  'eng-championship',
   'esp-laliga',
   'fra-ligue1',
   'tur-superlig',
@@ -90,7 +92,11 @@ async function lookupBookMoneyline(match, keys, cache) {
             ? 'soccer_germany_bundesliga2'
             : match.leagueId === 'eng-pl'
               ? 'soccer_epl'
-              : null;
+              : match.leagueId === 'eng-championship'
+                ? 'soccer_efl_champ'
+                : match.leagueId === 'uefa-ucl'
+                  ? 'soccer_uefa_champs_league'
+                  : null;
   if (!sportKey) return null;
   if (!cache[sportKey]) {
     const res = await oddsApiGet(
@@ -132,8 +138,10 @@ async function lookupBookMoneyline(match, keys, cache) {
   };
 }
 
-async function buildLiveTicker(keys = {}, locale = 'tr') {
+async function buildLiveTicker(keys = {}, locale = 'tr', opts = {}) {
   const loc = locale === 'en' ? 'en' : 'tr';
+  const dayOffset = Number.isFinite(Number(opts.dayOffset)) ? Math.max(0, Math.min(2, Math.trunc(Number(opts.dayOffset)))) : 0;
+  const dayOpts = { dayOffset };
   const leagues = unlockedPopularLeagues(keys);
   const matches = [];
   const sources = new Set();
@@ -147,7 +155,7 @@ async function buildLiveTicker(keys = {}, locale = 'tr') {
 
   for (const league of ordered) {
     try {
-      const res = await getTodayMatches(league.id, keys);
+      const res = await getTodayMatches(league.id, keys, dayOpts);
       if (!res.ok) {
         if (!res.locked) errors.push({ leagueId: league.id, error: res.error || 'fetch failed' });
         // On Highlightly 429, stop further keyed leagues this tick (cooldown + cache cover rest)
@@ -171,8 +179,8 @@ async function buildLiveTicker(keys = {}, locale = 'tr') {
     }
   }
 
-  // If today is empty for key-free leagues, peek next ~36h unfinished
-  if (!matches.length) {
+  // If selected day is empty for key-free leagues on Day 0, peek next ~36h unfinished
+  if (!matches.length && dayOffset === 0) {
     for (const league of leagues.slice(0, 4)) {
       try {
         const res = await getUpcomingNotStarted(league.id, keys, { withinMs: UPCOMING_MS });
@@ -270,17 +278,18 @@ async function buildLiveTicker(keys = {}, locale = 'tr') {
     sources: [...sources],
     errors,
     refreshedAt: new Date().toISOString(),
+    dayOffset,
     emptyNote:
       items.length === 0
         ? loc === 'tr'
-          ? 'Bugün popüler liglerde bitmemiş maç yok (skor uydurulmaz).'
-          : 'No unfinished matches in popular leagues today (scores are never invented).'
+          ? 'Seçilen günde popüler liglerde bitmemiş maç yok (skor uydurulmaz).'
+          : 'No unfinished matches in popular leagues for the selected day (scores are never invented).'
         : null,
     title: loc === 'tr' ? 'Canlı bant' : 'Live ticker',
     subtitle:
       loc === 'tr'
-        ? 'Bugünün bitmemiş maçları · tıkla → analiz'
-        : 'Today’s unfinished matches · click → analyze'
+        ? 'Seçilen günün bitmemiş maçları · tıkla → analiz'
+        : 'Selected day’s unfinished matches · click → analyze'
   };
 }
 

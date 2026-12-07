@@ -46,7 +46,9 @@ function unlockedLeagues(keys) {
   return leagues;
 }
 
-async function collectTodayUnfinished(keys) {
+async function collectTodayUnfinished(keys, opts = {}) {
+  const dayOffset = Number.isFinite(Number(opts.dayOffset)) ? Math.max(0, Math.min(2, Math.trunc(Number(opts.dayOffset)))) : 0;
+  const dayOpts = { dayOffset };
   const leagues = unlockedLeagues(keys);
   const matches = [];
   const sources = new Set();
@@ -54,7 +56,7 @@ async function collectTodayUnfinished(keys) {
 
   for (const league of leagues) {
     try {
-      const res = await getTodayMatches(league.id, keys);
+      const res = await getTodayMatches(league.id, keys, dayOpts);
       if (!res.ok) {
         if (res.locked) continue;
         errors.push({ leagueId: league.id, error: res.error || 'fetch failed' });
@@ -78,9 +80,8 @@ async function collectTodayUnfinished(keys) {
   let used = matches;
   let usedUpcomingWindow = false;
 
-  // Between matchdays OpenLiga “today” may only hold already-started leftovers.
-  // Fall back to next not-started fixtures within 48h so Suggested still has a shortlist.
-  if (!used.length) {
+  // Day 0 only: between matchdays OpenLiga may hold started leftovers — peek ahead.
+  if (!used.length && dayOffset === 0) {
     for (const league of leagues) {
       try {
         const res = await getUpcomingNotStarted(league.id, keys, { withinMs: UPCOMING_MS });
@@ -122,7 +123,8 @@ async function collectTodayUnfinished(keys) {
     sources: [...sources],
     errors,
     leagueCount: leagues.length,
-    usedUpcomingWindow
+    usedUpcomingWindow,
+    dayOffset
   };
 }
 
@@ -198,7 +200,8 @@ function bandMeta(locale) {
  */
 async function buildSuggestedToday(keys, locale = 'tr', opts = {}) {
   const loc = locale === 'en' ? 'en' : 'tr';
-  const collected = await collectTodayUnfinished(keys);
+  const dayOffset = Number.isFinite(Number(opts.dayOffset)) ? Math.max(0, Math.min(2, Math.trunc(Number(opts.dayOffset)))) : 0;
+  const collected = await collectTodayUnfinished(keys, { dayOffset });
   const byBand = emptyBands();
   const analyzed = [];
   const skipped = [];

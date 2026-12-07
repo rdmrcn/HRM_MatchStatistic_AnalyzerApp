@@ -15,11 +15,11 @@ const I18N = {
     navSetup: 'Kurulum',
     sidebarDisclaimer: 'İsabet odaklı tahminler. Garanti yok. Kumar tavsiyesi değildir.',
     viewFlowTitle: 'Maçlar',
-    viewFlowSub: 'Spor → ülke → lig → bugünkü maçlar',
+    viewFlowSub: 'Spor → ülke → lig → 3 günlük fikstür',
     viewSuggestedTitle: 'Önerilen',
-    viewSuggestedSub: 'Bugünün bitmemiş maçlarından isabet odaklı kısa liste',
+    viewSuggestedSub: 'Seçilen günün bitmemiş maçlarından isabet odaklı kısa liste',
     viewCartTitle: 'Sepet / Kombin',
-    viewCartSub: 'Başlamamış maçlardan seçilen bahisler',
+    viewCartSub: 'Bugün ve sonraki günlerden başlamamış bahisler',
     viewHistoryTitle: 'Geçmiş',
     viewHistorySub: 'Oynanan kombinler ve güvenilirlik',
     viewProfileTitle: 'Profil',
@@ -27,16 +27,16 @@ const I18N = {
     viewSetupTitle: 'Kurulum',
     viewSetupSub: 'API anahtarları ve veri kaynakları',
     suggestedLede:
-      'Bugünün analizinden “oynamaya değer” optimum kısa liste. Güvenli = modelin en güvenilir seçimleri — kaybetmez demek değil.',
+      'Seçilen günün analizinden “oynamaya değer” optimum kısa liste. Güvenli = modelin en güvenilir seçimleri — kaybetmez demek değil.',
     suggestedDisclaimer:
       'Tahmini olasılıklar; garanti yok. Orta / Orta-Zor, Geçmiş’teki Moderate 7/10 skor kartına bağlanır. Zor Risk yalnızca araştırma.',
     suggestedThreshold: 'Yalnızca olasılık ≥ (bu bant)',
     suggestedThresholdBand: 'Bant varsayılanı',
     suggestedHardFlag: 'Zor Risk — düşük isabet / yalnızca araştırma. Hobi isabet hedefi için değil.',
-    suggestedLoading: 'Bugünün bitmemiş maçları analiz edilip Önerilen listesi oluşturuluyor…',
-    suggestedEmpty: 'Bu bantta bugün öneri yok — bu normal; zayıf bacak uydurulmaz.',
+    suggestedLoading: 'Seçilen günün bitmemiş maçları analiz edilip Önerilen listesi oluşturuluyor…',
+    suggestedEmpty: 'Bu bantta seçilen günde öneri yok — bu normal; zayıf bacak uydurulmaz.',
     suggestedStatus: '{n} öneri · {m} maç analiz · {src}',
-    suggestedNoMatches: 'Bugün açılmış liglerde bitmemiş maç yok (veya henüz yüklenmedi).',
+    suggestedNoMatches: 'Seçilen günde açılmış liglerde bitmemiş maç yok (veya henüz yüklenmedi).',
     suggestedSegSafe: 'Güvenli',
     suggestedSegMedium: 'Orta',
     suggestedSegMediumHard: 'Orta-Zor',
@@ -109,10 +109,18 @@ const I18N = {
     historyActualPayout: 'Gerçekleşen dönüş {n} TRY',
     tickerTitle: 'Canlı bant',
     tickerLoading: 'Canlı bant yükleniyor…',
-    tickerEmpty: 'Bugün popüler liglerde bitmemiş maç yok (skor uydurulmaz).',
+    tickerEmpty: 'Seçilen günde popüler liglerde bitmemiş maç yok (skor uydurulmaz).',
     tickerRefresh: 'Bandı yenile',
     tickerNoOdds: 'oran yok',
     tickerClickHint: 'Analiz için tıklayın',
+    themeLabel: 'Tema',
+    themeOriginal: 'Orijinal',
+    themeRetro: 'Retro 90’lar',
+    themeMackolik: 'Mackolik tonu',
+    themeNesine: 'Nesine tonu',
+    themeNote: 'Palet / his — ticari marka veya logo kopyası değil.',
+    dayCouponHint: 'Bugün ve sonraki günlerden bahisleri aynı sepette toplayabilirsiniz.',
+    versionLine: 'Sürüm {v} · isabet odaklı tahminler, garanti yok.',
     stepSport: '1 Spor',
     stepCountry: '2 Ülke',
     stepLeague: '3 Lig',
@@ -128,15 +136,15 @@ const I18N = {
     backMatches: '← Maçlar',
     countryTitle: 'Ülke / bölge',
     countryLede:
-      'Alman futbolu ve NHL anahtarsız (OpenLigaDB / NHL API). Diğer bölgeler Highlightly anahtarı ister. CS için PandaScore jetonu gerekir.',
+      'Alman futbolu ve NHL anahtarsız. Avrupa’da Şampiyonlar Ligi; İngiltere’de Premier + Championship. Diğerleri Highlightly ister. CS için PandaScore.',
     leagueTitle: 'Üst ligler / turnuvalar',
-    leagueLede: 'Bugünkü bitmemiş maçları yüklemek için bir lig seçin.',
-    matchHeading: 'Bugünün maçları',
-    matchSub: 'Yalnızca bitmemiş / başlamamış fikstürler.',
+    leagueLede: 'Seçilen günün bitmemiş maçlarını yüklemek için bir lig seçin.',
+    matchHeading: 'Günün maçları',
+    matchSub: 'Yalnızca bitmemiş / başlamamış fikstürler · 3 günlük takvim.',
     refresh: 'Yenile',
-    loadingMatches: 'Bugünün bitmemiş maçları yükleniyor…',
+    loadingMatches: 'Seçilen günün bitmemiş maçları yükleniyor…',
     matchesCount: '{n} bitmemiş maç{src}',
-    noMatches: 'Bu ligde bugün bitmemiş maç yok (veya maç günü başlamadı). Daha sonra Yenile deneyin.',
+    noMatches: 'Bu ligde seçilen günde bitmemiş maç yok (veya maç günü başlamadı). Daha sonra Yenile deneyin.',
     rateLimitHit:
       'Highlightly limit aşıldı — biraz bekleyin. Önbellekte maç yok / Rate limit — please wait. No cached fixtures.',
     rateLimitCached: 'Limit (429) — önbellek / cached fixtures gösteriliyor',
@@ -159,7 +167,7 @@ const I18N = {
       'Hobi başarısı = zaman içinde isabet oranı (win-per-bets), tek büyük vuruş değil. Tahminler garantisizdir.',
     cartEmpty: 'Sepet boş. Analiz ekranından bahis ekleyin.',
     cartLede:
-      'Kısa, yüksek olasılıklı bacaklar tercih. Korele çoklu bacak varsayılan değildir. Kickoff’ta sepet temizlenir.',
+      'Bugün + sonraki günlerden bacaklar aynı sepette. Kısa, yüksek olasılıklı tercih. Kickoff’ta sepet temizlenir.',
     clearCart: 'Temizle',
     resetDefaults: 'Temizle ve varsayılan',
     resetDefaultsTitle:
@@ -248,11 +256,11 @@ const I18N = {
     navSetup: 'Setup',
     sidebarDisclaimer: 'Hit-rate-first estimates. No guarantees. Not gambling advice.',
     viewFlowTitle: 'Matches',
-    viewFlowSub: 'Sport → country → league → today’s fixtures',
+    viewFlowSub: 'Sport → country → league → 3-day fixtures',
     viewSuggestedTitle: 'Suggested',
-    viewSuggestedSub: 'Hit-rate-first shortlist from today’s unfinished matches',
+    viewSuggestedSub: 'Hit-rate-first shortlist from the selected day’s unfinished matches',
     viewCartTitle: 'Cart / Combo',
-    viewCartSub: 'Suggested bets from matches that have not started',
+    viewCartSub: 'Unstarted bets from today and later days in one coupon',
     viewHistoryTitle: 'History',
     viewHistorySub: 'Played combos and trustability',
     viewProfileTitle: 'Profile',
@@ -260,16 +268,16 @@ const I18N = {
     viewSetupTitle: 'Setup',
     viewSetupSub: 'API keys & data sources',
     suggestedLede:
-      'Optimum “worth playing” shortlist from today’s analysis. Safe = most trustworthy by the model — never “cannot lose”.',
+      'Optimum “worth playing” shortlist from the selected day’s analysis. Safe = most trustworthy by the model — never “cannot lose”.',
     suggestedDisclaimer:
       'Probabilities are estimates; no guarantees. Medium / Medium-Hard map to History Moderate 7/10. Hard Risk is research only.',
     suggestedThreshold: 'Only suggest if probability ≥ (this band)',
     suggestedThresholdBand: 'Band default',
     suggestedHardFlag: 'Hard Risk — low win-rate / research only. Not for hobby hit-rate goals.',
-    suggestedLoading: 'Analyzing today’s unfinished matches into Suggested…',
-    suggestedEmpty: 'No suggestions in this band today — expected; weak legs are not invented.',
+    suggestedLoading: 'Analyzing the selected day’s unfinished matches into Suggested…',
+    suggestedEmpty: 'No suggestions in this band for the selected day — expected; weak legs are not invented.',
     suggestedStatus: '{n} picks · {m} matches analyzed · {src}',
-    suggestedNoMatches: 'No unfinished matches in unlocked leagues today (or none loaded yet).',
+    suggestedNoMatches: 'No unfinished matches in unlocked leagues for the selected day (or none loaded yet).',
     suggestedSegSafe: 'Safe',
     suggestedSegMedium: 'Medium',
     suggestedSegMediumHard: 'Medium-Hard',
@@ -342,10 +350,18 @@ const I18N = {
     historyActualPayout: 'Actual return {n} TRY',
     tickerTitle: 'Live ticker',
     tickerLoading: 'Loading live ticker…',
-    tickerEmpty: 'No unfinished matches in popular leagues today (scores are never invented).',
+    tickerEmpty: 'No unfinished matches in popular leagues for the selected day (scores are never invented).',
     tickerRefresh: 'Refresh ticker',
     tickerNoOdds: 'no odds',
     tickerClickHint: 'Click to analyze',
+    themeLabel: 'Theme',
+    themeOriginal: 'Original',
+    themeRetro: 'Retro 90s',
+    themeMackolik: 'Mackolik tone',
+    themeNesine: 'Nesine tone',
+    themeNote: 'Palette / feel only — no trademark logos or assets.',
+    dayCouponHint: 'You can add bets from today and later days into one coupon.',
+    versionLine: 'Version {v} · hit-rate-first estimates, no guarantees.',
     stepSport: '1 Sport',
     stepCountry: '2 Country',
     stepLeague: '3 League',
@@ -361,15 +377,15 @@ const I18N = {
     backMatches: '← Matches',
     countryTitle: 'Country / region',
     countryLede:
-      'German football and NHL work without keys (OpenLigaDB / NHL API). Other regions need a Highlightly key. CS needs a PandaScore token.',
+      'German football and NHL are key-free. Europe has Champions League; England has Premier + Championship. Others need Highlightly. CS needs PandaScore.',
     leagueTitle: 'Top leagues / events',
-    leagueLede: 'Pick a league to load today’s unfinished matches.',
-    matchHeading: 'Today’s matches',
-    matchSub: 'Unfinished / not-started fixtures only.',
+    leagueLede: 'Pick a league to load unfinished matches for the selected day.',
+    matchHeading: 'Day’s matches',
+    matchSub: 'Unfinished / not-started fixtures only · 3-day calendar.',
     refresh: 'Refresh',
-    loadingMatches: 'Loading today’s unfinished matches…',
+    loadingMatches: 'Loading unfinished matches for the selected day…',
     matchesCount: '{n} unfinished match(es){src}',
-    noMatches: 'No unfinished matches for today in this league (or the matchday has not started). Try Refresh later.',
+    noMatches: 'No unfinished matches for the selected day in this league (or the matchday has not started). Try Refresh later.',
     rateLimitHit:
       'Highlightly rate limit — please wait. No cached fixtures. / Limit aşıldı — biraz bekleyin.',
     rateLimitCached: 'Rate limit (429) — showing cached fixtures / önbellek',
@@ -392,7 +408,7 @@ const I18N = {
       'Hobby success = win rate over time (wins per bets), not one big hit. Estimates are not guarantees.',
     cartEmpty: 'Cart is empty. Add bets from Analyze.',
     cartLede:
-      'Prefer short, high-probability legs. Correlated multi-leg combos are not the default. Cart clears at kickoff.',
+      'Legs from today and later days share one coupon. Prefer short, high-probability picks. Cart clears at kickoff.',
     clearCart: 'Clear',
     resetDefaults: 'Clear & defaults',
     resetDefaultsTitle:
@@ -471,6 +487,8 @@ const I18N = {
 
 const state = {
   locale: 'tr',
+  theme: 'original',
+  appVersion: '1.7.0',
   catalog: null,
   keys: null,
   profile: null,
@@ -478,6 +496,9 @@ const state = {
   country: null,
   league: null,
   matches: [],
+  /** 0 = today, 1 = tomorrow, 2 = day after (Europe/Istanbul) */
+  dayOffset: 0,
+  daySegments: [],
   selectedMatch: null,
   riskLevel: 1,
   analysis: null,
@@ -569,6 +590,7 @@ function bindBrandLightbox() {
 async function init() {
   bindNav();
   bindLang();
+  bindTheme();
   bindSetup();
   bindProfile();
   bindFlow();
@@ -580,7 +602,10 @@ async function init() {
   bindResetDefaults();
   bindTicker();
   await refreshMeta();
+  applyTheme(state.theme);
   applyStaticI18n();
+  renderAppVersion();
+  renderDaySegments();
   syncResetDefaultsTitles();
   renderCapabilities();
   renderProfileChip();
@@ -600,9 +625,120 @@ async function init() {
 
 async function refreshMeta() {
   state.locale = (await api.getLocale()) || 'tr';
+  state.theme = (await api.getTheme()) || 'original';
+  try {
+    state.appVersion = (await api.getAppVersion()) || '1.7.0';
+  } catch {
+    state.appVersion = '1.7.0';
+  }
   state.catalog = await api.getCatalog();
   state.keys = await api.getKeys();
   state.profile = await api.getProfile();
+  try {
+    state.daySegments = (await api.getDaySegments()) || [];
+  } catch {
+    state.daySegments = fallbackDaySegments();
+  }
+}
+
+function fallbackDaySegments() {
+  const monthsTr = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const out = [];
+  for (let offset = 0; offset <= 2; offset++) {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    const dayNum = d.getDate();
+    const mon = state.locale === 'en' ? monthsEn[d.getMonth()] : monthsTr[d.getMonth()];
+    const label =
+      state.locale === 'en'
+        ? offset === 0
+          ? `Today · ${dayNum} ${mon}`
+          : offset === 1
+            ? `Tomorrow · ${dayNum} ${mon}`
+            : `Day after · ${dayNum} ${mon}`
+        : offset === 0
+          ? `Bugün · ${dayNum} ${mon}`
+          : offset === 1
+            ? `Yarın · ${dayNum} ${mon}`
+            : `Öbür gün · ${dayNum} ${mon}`;
+    out.push({
+      offset,
+      day: d.toISOString().slice(0, 10),
+      label
+    });
+  }
+  return out;
+}
+
+function applyTheme(theme) {
+  const t = ['original', 'retro', 'mackolik', 'nesine'].includes(theme) ? theme : 'original';
+  state.theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('.theme-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.theme === t);
+  });
+  const sel = document.getElementById('profile-theme');
+  if (sel) sel.value = t;
+}
+
+function bindTheme() {
+  document.querySelectorAll('.theme-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const next = await api.setTheme(btn.dataset.theme);
+      applyTheme(next);
+    });
+  });
+}
+
+function renderAppVersion() {
+  const v = state.appVersion || '1.7.0';
+  const el = document.getElementById('app-version');
+  if (el) el.textContent = `v${String(v).replace(/^v/i, '')}`;
+  const line = document.getElementById('profile-version-line');
+  if (line) line.textContent = tr('versionLine', { v: `v${String(v).replace(/^v/i, '')}` });
+}
+
+function dayLabelForOffset(offset) {
+  const seg = (state.daySegments || []).find((s) => s.offset === offset);
+  if (seg?.label) return seg.label;
+  return state.locale === 'tr' ? 'Bugün' : 'Today';
+}
+
+function renderDaySegments() {
+  if (!state.daySegments?.length) state.daySegments = fallbackDaySegments();
+  const hosts = [document.getElementById('day-segments'), document.getElementById('day-segments-top')].filter(
+    Boolean
+  );
+  for (const host of hosts) {
+    host.innerHTML = '';
+    for (const seg of state.daySegments) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `day-seg-btn${state.dayOffset === seg.offset ? ' active' : ''}`;
+      btn.dataset.offset = String(seg.offset);
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', state.dayOffset === seg.offset ? 'true' : 'false');
+      btn.textContent = seg.label;
+      btn.addEventListener('click', async () => {
+        if (state.dayOffset === seg.offset) return;
+        state.dayOffset = seg.offset;
+        state.suggestedPayload = null;
+        renderDaySegments();
+        updateMatchHeading();
+        if (state.league && state.panel === 'match') await loadMatches();
+        if (state.currentView === 'suggested') loadSuggested(true);
+        loadTicker(true);
+      });
+      host.appendChild(btn);
+    }
+  }
+}
+
+function updateMatchHeading() {
+  if (!state.league) return;
+  const heading = document.getElementById('match-heading');
+  if (heading) heading.textContent = `${state.league.name} — ${dayLabelForOffset(state.dayOffset)}`;
 }
 
 function bindLang() {
@@ -611,7 +747,10 @@ function bindLang() {
       const next = btn.dataset.lang === 'en' ? 'en' : 'tr';
       state.locale = await api.setLocale(next);
       await refreshMeta();
+      applyTheme(state.theme);
       applyStaticI18n();
+      renderAppVersion();
+      renderDaySegments();
       syncResetDefaultsTitles();
       renderCapabilities();
       renderProfileChip();
@@ -630,9 +769,7 @@ function bindLang() {
       if (state.panel === 'country' && state.sport) renderCountryGrid();
       if (state.panel === 'league' && state.country) renderLeagueGrid();
       if (state.panel === 'match' && state.league) {
-        document.getElementById('match-heading').textContent = `${state.league.name} — ${
-          state.locale === 'tr' ? 'bugün' : 'today'
-        }`;
+        updateMatchHeading();
       }
       if (state.panel === 'analyze' && state.selectedMatch) {
         renderRiskScale();
@@ -780,12 +917,16 @@ function renderCountryGrid() {
   grid.innerHTML = '';
   for (const c of state.sport.countries) {
     const btn = document.createElement('button');
-    btn.className = `choice${c.unlocked ? '' : ' locked'}`;
+    btn.className = `choice${c.unlocked ? '' : ' locked'}${c.bigEvent ? ' big-event' : ''}`;
     const meta = c.keyFree
       ? tr('keyFreeVia')
       : c.needsPandascore
         ? tr('needsPandascore')
-        : tr('needsHighlightly');
+        : c.bigEvent
+          ? state.locale === 'tr'
+            ? 'Büyük organizasyon · Highlightly'
+            : 'Big event · Highlightly'
+          : tr('needsHighlightly');
     btn.innerHTML = `
       <div class="title">${escapeHtml(c.name)}</div>
       <div class="meta">${escapeHtml(meta)}</div>
@@ -834,9 +975,8 @@ function renderLeagueGrid() {
       }
       state.league = l;
       showPanel('match');
-      document.getElementById('match-heading').textContent = `${l.name} — ${
-        state.locale === 'tr' ? 'bugün' : 'today'
-      }`;
+      updateMatchHeading();
+      renderDaySegments();
       await loadMatches();
     });
     grid.appendChild(btn);
@@ -851,7 +991,7 @@ async function loadMatches() {
   status.className = 'status-line';
   list.innerHTML = '';
   try {
-    const res = await api.getMatches(state.league.id);
+    const res = await api.getMatches(state.league.id, { dayOffset: state.dayOffset });
     if (!res.ok) {
       const errText =
         res.rateLimited ? res.error || tr('rateLimitHit') : res.error || 'Error';
@@ -1341,7 +1481,10 @@ async function loadSuggested(force) {
   if (list) list.innerHTML = `<div class="empty">${escapeHtml(tr('suggestedLoading'))}</div>`;
   if (status) status.textContent = '';
   try {
-    const res = await api.getSuggestedToday(suggestedThresholdPayload());
+    const res = await api.getSuggestedToday({
+      ...suggestedThresholdPayload(),
+      dayOffset: state.dayOffset
+    });
     state.suggestedPayload = res;
     if (!state.suggestedBand) state.suggestedBand = res.defaultBand || 'safe';
     const disc = document.getElementById('suggested-disclaimer');
@@ -2028,17 +2171,30 @@ function bindProfile() {
   document.getElementById('btn-save-profile').addEventListener('click', async () => {
     const displayName = document.getElementById('profile-name').value.trim() || 'Analyst';
     const homeCountry = document.getElementById('profile-country').value.trim() || 'Turkey';
+    const themeSel = document.getElementById('profile-theme');
+    if (themeSel) {
+      const next = await api.setTheme(themeSel.value);
+      applyTheme(next);
+    }
     state.profile = await api.saveProfile({ displayName, homeCountry });
     renderProfileChip();
+    renderAppVersion();
     const msg = document.getElementById('profile-saved');
     msg.textContent = tr('profileSaved');
     msg.className = 'status-line ok';
+  });
+  document.getElementById('profile-theme')?.addEventListener('change', async (e) => {
+    const next = await api.setTheme(e.target.value);
+    applyTheme(next);
   });
 }
 
 function fillProfileForm() {
   document.getElementById('profile-name').value = state.profile?.displayName || '';
   document.getElementById('profile-country').value = state.profile?.homeCountry || '';
+  const themeSel = document.getElementById('profile-theme');
+  if (themeSel) themeSel.value = state.theme || 'original';
+  renderAppVersion();
 }
 
 function escapeHtml(s) {
@@ -2063,7 +2219,7 @@ async function loadTicker(force) {
     track.innerHTML = `<span class="live-ticker-empty">${escapeHtml(tr('tickerLoading'))}</span>`;
   }
   try {
-    const res = await api.getLiveTicker();
+    const res = await api.getLiveTicker({ dayOffset: state.dayOffset });
     state.tickerItems = res?.items || [];
     renderTicker(res);
   } catch (e) {

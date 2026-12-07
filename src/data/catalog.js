@@ -16,6 +16,27 @@ const FOOTBALL_COUNTRIES = [
     ]
   },
   {
+    id: 'europe-football',
+    name: 'Europe',
+    nameTr: 'Avrupa',
+    sport: 'football',
+    keyFree: false,
+    bigEvent: true,
+    leagues: [
+      {
+        id: 'uefa-ucl',
+        name: 'UEFA Champions League',
+        nameTr: 'Şampiyonlar Ligi',
+        provider: 'highlightly',
+        highlightlyId: 'champions-league',
+        highlightlyName: 'UEFA Champions League',
+        highlightlyNameAlts: ['Champions League', 'UEFA Champions League'],
+        country: 'europe-football',
+        stageNote: 'group-or-league-phase'
+      }
+    ]
+  },
+  {
     id: 'england',
     name: 'England',
     nameTr: 'İngiltere',
@@ -25,6 +46,7 @@ const FOOTBALL_COUNTRIES = [
       {
         id: 'eng-pl',
         name: 'Premier League',
+        nameTr: 'Premier League',
         provider: 'highlightly',
         highlightlyId: 'premier-league',
         highlightlyName: 'Premier League',
@@ -33,15 +55,18 @@ const FOOTBALL_COUNTRIES = [
       },
       {
         id: 'eng-championship',
-        name: 'Championship',
+        name: 'EFL Championship',
+        nameTr: 'Championship (EFL)',
         provider: 'highlightly',
         highlightlyId: 'championship',
         highlightlyName: 'Championship',
+        highlightlyNameAlts: ['Championship', 'EFL Championship'],
         country: 'england'
       },
       {
         id: 'eng-league1',
         name: 'League One',
+        nameTr: 'League One',
         provider: 'highlightly',
         highlightlyId: 'league-one',
         highlightlyName: 'League One',
@@ -370,6 +395,7 @@ function decorateCountries(countries, { hasHighlightly, hasPandascore, locale })
       unlocked,
       lockReason,
       lockReasonShort,
+      bigEvent: Boolean(c.bigEvent),
       leagues: c.leagues.map((l) => ({
         id: l.id,
         name: localizeLeagueName(l, locale),
@@ -377,6 +403,7 @@ function decorateCountries(countries, { hasHighlightly, hasPandascore, locale })
         shortcut: l.shortcut || null,
         highlightlyId: l.highlightlyId || null,
         highlightlyName: l.highlightlyName || l.name,
+        highlightlyNameAlts: Array.isArray(l.highlightlyNameAlts) ? l.highlightlyNameAlts : [],
         countryCode: l.countryCode || null,
         openligaFallback: l.openligaFallback || null,
         sport: l.sport || c.sport,

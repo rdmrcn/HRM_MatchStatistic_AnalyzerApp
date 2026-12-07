@@ -6,6 +6,7 @@ const {
   pandascoreGet,
   nhlGet,
   todayIso,
+  dayIsoOffset,
   seasonYearForOpenLiga,
   highlightlyCooldownRemainingMs,
   noteHighlightlyRateLimit
@@ -65,13 +66,31 @@ function sameLocalDay(iso, dayIso) {
   if (!iso) return false;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso).startsWith(dayIso);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}` === dayIso;
+  try {
+    const s = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Istanbul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(d);
+    return s === dayIso;
+  } catch {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}` === dayIso;
+  }
 }
 
-async function getOpenLigaToday(league) {
+function resolveDay(opts = {}) {
+  if (opts.day && /^\d{4}-\d{2}-\d{2}$/.test(String(opts.day))) return String(opts.day);
+  const offset = Number(opts.dayOffset);
+  if (Number.isFinite(offset)) return dayIsoOffset(Math.max(0, Math.min(2, Math.trunc(offset))));
+  return todayIso();
+}
+
+async function getOpenLigaToday(league, opts = {}) {
+  const day = resolveDay(opts);
   const season = seasonYearForOpenLiga();
   const shortcut = league.shortcut;
   const seasonRes = await openLigaGet(`getmatchdata/${shortcut}/${season}`, {
@@ -83,15 +102,13 @@ async function getOpenLigaToday(league) {
       cacheKey: `oldb-current-${shortcut}`,
       maxAgeMs: 15 * 60 * 1000
     });
-    if (!cur.ok) return { ok: false, error: seasonRes.error || cur.error, matches: [] };
-    const day = todayIso();
+    if (!cur.ok) return { ok: false, error: seasonRes.error || cur.error, matches: [], day };
     const matches = (Array.isArray(cur.data) ? cur.data : [])
       .map((m) => mapOpenLigaMatch(m, league))
       .filter((m) => !m.finished && sameLocalDay(m.kickoff, day));
-    return { ok: true, matches, source: 'openligadb-current', note: seasonRes.error };
+    return { ok: true, matches, source: 'openligadb-current', note: seasonRes.error, day };
   }
 
-  const day = todayIso();
   let matches = (Array.isArray(seasonRes.data) ? seasonRes.data : [])
     .map((m) => mapOpenLigaMatch(m, league))
     .filter((m) => !m.finished && sameLocalDay(m.kickoff, day));
@@ -104,9 +121,7 @@ async function getOpenLigaToday(league) {
     if (cur.ok) {
       matches = (Array.isArray(cur.data) ? cur.data : [])
         .map((m) => mapOpenLigaMatch(m, league))
-        .filter((m) => !m.finished);
-      const todayOnly = matches.filter((m) => sameLocalDay(m.kickoff, day));
-      if (todayOnly.length) matches = todayOnly;
+        .filter((m) => !m.finished && sameLocalDay(m.kickoff, day));
     }
   }
 
@@ -199,6 +214,8 @@ function oddsSportKeyForLeague(leagueId) {
       return 'soccer_epl';
     case 'eng-championship':
       return 'soccer_efl_champ';
+    case 'uefa-ucl':
+      return 'soccer_uefa_champs_league';
     case 'esp-laliga':
       return 'soccer_spain_la_liga';
     case 'fra-ligue1':
@@ -248,14 +265,14 @@ function mapOddsApiEvent(ev, league) {
 const oddsFailUntil = new Map();
 
 /**
- * Real Odds API events for today (Europe/Istanbul day) — never invents fixtures.
+ * Real Odds API events for a Europe/Istanbul calendar day — never invents fixtures.
  */
-async function getOddsApiTodayFixtures(league, apiKey) {
+async function getOddsApiTodayFixtures(league, apiKey, opts = {}) {
   const sportKey = oddsSportKeyForLeague(league.id);
   if (!sportKey || !apiKey) return null;
   if ((oddsFailUntil.get(sportKey) || 0) > Date.now()) return null;
 
-  const day = todayIso();
+  const day = resolveDay(opts);
   const cacheKey = `oddsapi-day-${sportKey}-${day}`;
   const cached = readCacheFreshOrStale(cacheKey, HIGHLIGHTLY_FRESH_MS, HIGHLIGHTLY_STALE_MS);
   if (cached?.data && Array.isArray(cached.data)) {
@@ -271,8 +288,8 @@ async function getOddsApiTodayFixtures(league, apiKey) {
     };
   }
 
-  // scores?daysFrom=1 includes upcoming + recent completed for the sport
-  let res = await oddsApiGet(`/v4/sports/${sportKey}/scores?daysFrom=1`, apiKey);
+  // daysFrom=3 covers today + next two Istanbul calendar days when browsing Day 1/2
+  let res = await oddsApiGet(`/v4/sports/${sportKey}/scores?daysFrom=3`, apiKey);
   if (!res.ok) {
     res = await oddsApiGet(
       `/v4/sports/${sportKey}/odds?regions=eu&markets=h2h&oddsFormat=decimal`,
@@ -326,8 +343,8 @@ function cachedHighlightlyResult(league, day, { allowStale }) {
  * Query by leagueName + date + timezone (Europe/Istanbul).
  * Cache + in-flight dedupe shared with live ticker; 429 → stale cache or Odds API.
  */
-async function getHighlightlyToday(league, apiKey, keys = {}) {
-  const day = todayIso();
+async function getHighlightlyToday(league, apiKey, keys = {}, opts = {}) {
+  const day = resolveDay(opts);
   const dedupeKey = `${league.id}:${day}`;
   if (highlightlyInflight.has(dedupeKey)) {
     return highlightlyInflight.get(dedupeKey);
@@ -343,7 +360,7 @@ async function getHighlightlyToday(league, apiKey, keys = {}) {
       if (stale) {
         return { ...stale, note: RATE_LIMIT_STALE_NOTE, rateLimited: true, retryAfterMs: coolMs };
       }
-      const oddsFallback = await getOddsApiTodayFixtures(league, keys.oddsApi);
+      const oddsFallback = await getOddsApiTodayFixtures(league, keys.oddsApi, { day });
       if (oddsFallback?.ok) {
         return {
           ...oddsFallback,
@@ -358,30 +375,37 @@ async function getHighlightlyToday(league, apiKey, keys = {}) {
         retryAfterMs: coolMs,
         error: RATE_LIMIT_MSG,
         matches: [],
+        day,
         probe: highlightlyUnlockProbeShape(league.id)
       };
     }
 
     const host =
       (league.sport || 'football') === 'basketball' ? 'basketball.highlightly.net' : 'soccer.highlightly.net';
-    const leagueName = league.highlightlyName || league.name;
-    const params = new URLSearchParams({
-      leagueName,
-      date: day,
-      timezone: 'Europe/Istanbul',
-      limit: '100'
-    });
-    if (league.countryCode) params.set('countryCode', league.countryCode);
+    const nameCandidates = [
+      league.highlightlyName || league.name,
+      ...(Array.isArray(league.highlightlyNameAlts) ? league.highlightlyNameAlts : [])
+    ].filter((n, i, arr) => n && arr.indexOf(n) === i);
 
-    const paths = [`/matches?${params.toString()}`];
-    if (league.countryCode) {
-      const p2 = new URLSearchParams({
+    const paths = [];
+    for (const leagueName of nameCandidates) {
+      const params = new URLSearchParams({
         leagueName,
         date: day,
         timezone: 'Europe/Istanbul',
         limit: '100'
       });
-      paths.push(`/matches?${p2.toString()}`);
+      if (league.countryCode) params.set('countryCode', league.countryCode);
+      paths.push(`/matches?${params.toString()}`);
+      if (league.countryCode) {
+        const p2 = new URLSearchParams({
+          leagueName,
+          date: day,
+          timezone: 'Europe/Istanbul',
+          limit: '100'
+        });
+        paths.push(`/matches?${p2.toString()}`);
+      }
     }
 
     let lastErr = null;
@@ -398,6 +422,7 @@ async function getHighlightlyToday(league, apiKey, keys = {}) {
             locked: true,
             error: res.error,
             matches: [],
+            day,
             probe: highlightlyUnlockProbeShape(league.id)
           };
         }
@@ -405,7 +430,7 @@ async function getHighlightlyToday(league, apiKey, keys = {}) {
           rateLimited = true;
           retryAfterMs = res.retryAfterMs || retryAfterMs;
           noteHighlightlyRateLimit(retryAfterMs || 20000);
-          // Do not spam a second path after 429
+          // Do not spam further paths after 429
           break;
         }
         continue;
@@ -430,7 +455,7 @@ async function getHighlightlyToday(league, apiKey, keys = {}) {
       if (stale) {
         return { ...stale, note: RATE_LIMIT_STALE_NOTE, rateLimited: true, retryAfterMs };
       }
-      const oddsFallback = await getOddsApiTodayFixtures(league, keys.oddsApi);
+      const oddsFallback = await getOddsApiTodayFixtures(league, keys.oddsApi, { day });
       if (oddsFallback?.ok) {
         return {
           ...oddsFallback,
@@ -445,6 +470,7 @@ async function getHighlightlyToday(league, apiKey, keys = {}) {
         retryAfterMs,
         error: RATE_LIMIT_MSG,
         matches: [],
+        day,
         probe: highlightlyUnlockProbeShape(league.id)
       };
     }
@@ -453,6 +479,7 @@ async function getHighlightlyToday(league, apiKey, keys = {}) {
       ok: false,
       error: lastErr || 'Highlightly fixtures unavailable',
       matches: [],
+      day,
       probe: highlightlyUnlockProbeShape(league.id)
     };
   })();
@@ -529,7 +556,7 @@ function mapPandascoreMatch(m, league) {
   };
 }
 
-async function getPandascoreToday(league, apiKey) {
+async function getPandascoreToday(league, apiKey, opts = {}) {
   if (!apiKey) {
     return {
       ok: false,
@@ -538,10 +565,10 @@ async function getPandascoreToday(league, apiKey) {
       matches: []
     };
   }
-  const day = todayIso();
+  const day = resolveDay(opts);
   const res = await pandascoreGet('/csgo/matches/upcoming?per_page=100&sort=begin_at', apiKey);
   if (!res.ok) {
-    return { ok: false, locked: res.locked, error: res.error, matches: [] };
+    return { ok: false, locked: res.locked, error: res.error, matches: [], day };
   }
   const list = Array.isArray(res.data) ? res.data : [];
   let matches = list
@@ -549,19 +576,25 @@ async function getPandascoreToday(league, apiKey) {
     .map((m) => mapPandascoreMatch(m, league))
     .filter((m) => !m.finished);
 
-  // Prefer today's (Europe/Istanbul local day); if empty keep upcoming unfinished for majors window
-  const todayOnly = matches.filter((m) => sameLocalDay(m.kickoff, day));
-  if (todayOnly.length) matches = todayOnly;
+  // Prefer selected Istanbul calendar day; Day 0 may keep upcoming majors if empty
+  const dayOnly = matches.filter((m) => sameLocalDay(m.kickoff, day));
+  if (dayOnly.length) {
+    matches = dayOnly;
+  } else if (day !== todayIso()) {
+    matches = [];
+  }
 
-  // Also pull running so "unfinished" includes live (but cart will reject started)
-  const running = await pandascoreGet('/csgo/matches/running?per_page=50', apiKey);
-  if (running.ok && Array.isArray(running.data)) {
-    const live = running.data
-      .filter((m) => csFilterMatch(m, league.filter || 'top'))
-      .map((m) => mapPandascoreMatch(m, league));
-    const ids = new Set(matches.map((x) => x.id));
-    for (const m of live) {
-      if (!ids.has(m.id)) matches.push(m);
+  // Also pull running so "unfinished" includes live (cart still rejects started)
+  if (day === todayIso()) {
+    const running = await pandascoreGet('/csgo/matches/running?per_page=50', apiKey);
+    if (running.ok && Array.isArray(running.data)) {
+      const live = running.data
+        .filter((m) => csFilterMatch(m, league.filter || 'top'))
+        .map((m) => mapPandascoreMatch(m, league));
+      const ids = new Set(matches.map((x) => x.id));
+      for (const m of live) {
+        if (!ids.has(m.id)) matches.push(m);
+      }
     }
   }
 
@@ -631,8 +664,8 @@ function gamesFromNhlSchedule(data, day) {
   return Array.isArray(dayBlock?.games) ? dayBlock.games : Array.isArray(data?.games) ? data.games : [];
 }
 
-async function getNhlToday(league) {
-  const day = todayIso();
+async function getNhlToday(league, opts = {}) {
+  const day = resolveDay(opts);
   const res = await nhlGet(`schedule/${day}`, {
     cacheKey: `nhl-schedule-${day}`,
     maxAgeMs: 10 * 60 * 1000
@@ -643,7 +676,7 @@ async function getNhlToday(league) {
       cacheKey: `nhl-score-${day}`,
       maxAgeMs: 5 * 60 * 1000
     });
-    if (!score.ok) return { ok: false, error: res.error || score.error, matches: [] };
+    if (!score.ok) return { ok: false, error: res.error || score.error, matches: [], day };
     const list = Array.isArray(score.data?.games) ? score.data.games : [];
     const matches = list.map((g) => mapNhlGame(g, league)).filter((m) => !m.finished);
     return { ok: true, matches, source: 'nhlapi-score', day };
@@ -688,21 +721,22 @@ async function getNhlUpcoming(league, withinMs) {
   return { ok: true, matches, source: 'nhlapi-upcoming', day };
 }
 
-async function getTodayMatches(leagueId, keys) {
+async function getTodayMatches(leagueId, keys, opts = {}) {
   const found = findLeague(leagueId);
   if (!found) return { ok: false, error: 'Unknown league', matches: [] };
   const { league } = found;
+  const dayOpts = { day: resolveDay(opts), dayOffset: opts.dayOffset };
 
   if (league.provider === 'openligadb' && league.shortcut) {
-    return getOpenLigaToday(league);
+    return getOpenLigaToday(league, dayOpts);
   }
 
   if (league.provider === 'nhlapi') {
-    return getNhlToday(league);
+    return getNhlToday(league, dayOpts);
   }
 
   if (league.provider === 'pandascore') {
-    return getPandascoreToday(league, keys.pandascore);
+    return getPandascoreToday(league, keys.pandascore, dayOpts);
   }
 
   if (!keys.highlightly) {
@@ -711,11 +745,12 @@ async function getTodayMatches(leagueId, keys) {
       locked: true,
       error: 'Locked: add Highlightly key in Setup for this league.',
       matches: [],
+      day: dayOpts.day,
       probe: highlightlyUnlockProbeShape(leagueId)
     };
   }
 
-  return getHighlightlyToday(league, keys.highlightly, keys);
+  return getHighlightlyToday(league, keys.highlightly, keys, dayOpts);
 }
 
 function matchHasStarted(match) {
@@ -793,5 +828,7 @@ module.exports = {
   highlightlyUnlockProbeShape,
   nhlTeamName,
   mapNhlGame,
-  oddsSportKeyForLeague
+  oddsSportKeyForLeague,
+  resolveDay,
+  sameLocalDay
 };
