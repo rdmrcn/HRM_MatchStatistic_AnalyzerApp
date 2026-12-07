@@ -42,6 +42,9 @@ const MESSAGES = {
     loadingMatches: 'Bugünün bitmemiş maçları yükleniyor…',
     matchesCount: '{n} bitmemiş maç{src}',
     noMatches: 'Bu ligde bugün bitmemiş maç yok (veya maç günü başlamadı). Daha sonra Yenile deneyin.',
+    rateLimitHit:
+      'Highlightly limit aşıldı — biraz bekleyin. Önbellekte maç yok / Rate limit — please wait. No cached fixtures.',
+    rateLimitCached: 'Limit (429) — önbellek / cached fixtures gösteriliyor',
     analyze: 'Analiz',
     kickoffTbd: 'Başlama saati belirsiz',
     suggestedBets: 'İsabet odaklı öneriler',
@@ -184,6 +187,9 @@ const MESSAGES = {
     loadingMatches: 'Loading today’s unfinished matches…',
     matchesCount: '{n} unfinished match(es){src}',
     noMatches: 'No unfinished matches for today in this league (or the matchday has not started). Try Refresh later.',
+    rateLimitHit:
+      'Highlightly rate limit — please wait. No cached fixtures. / Limit aşıldı — biraz bekleyin.',
+    rateLimitCached: 'Rate limit (429) — showing cached fixtures / önbellek',
     analyze: 'Analyze',
     kickoffTbd: 'Kickoff TBD',
     suggestedBets: 'Hit-rate-first suggestions',

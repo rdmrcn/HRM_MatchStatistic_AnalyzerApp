@@ -2,11 +2,27 @@ const { findLeague, highlightlyUnlockProbeShape } = require('../data/catalog');
 const {
   openLigaGet,
   highlightlyGet,
+  oddsApiGet,
   pandascoreGet,
   nhlGet,
   todayIso,
-  seasonYearForOpenLiga
+  seasonYearForOpenLiga,
+  highlightlyCooldownRemainingMs,
+  noteHighlightlyRateLimit
 } = require('./providers');
+const { readCacheFreshOrStale, writeCache } = require('./cache');
+
+/** Fresh fixture TTL; stale window reused after 429 (never invent). */
+const HIGHLIGHTLY_FRESH_MS = 20 * 60 * 1000;
+const HIGHLIGHTLY_STALE_MS = 6 * 60 * 60 * 1000;
+
+/** Deduplicate concurrent Highlightly league/day fetches (ticker + Maçlar). */
+const highlightlyInflight = new Map();
+
+const RATE_LIMIT_MSG =
+  'Highlightly limit aşıldı — biraz bekleyin. Önbellekte maç yok / Rate limit hit — please wait. No cached fixtures.';
+const RATE_LIMIT_STALE_NOTE =
+  'Highlightly limit (429) — önbellekteki fikstür gösteriliyor / showing cached fixtures';
 
 function isFinishedOpenLiga(match) {
   if (match.matchIsFinished === true) return true;
@@ -177,64 +193,276 @@ function mapHighlightlyMatch(m, league) {
   };
 }
 
+function oddsSportKeyForLeague(leagueId) {
+  switch (leagueId) {
+    case 'eng-pl':
+      return 'soccer_epl';
+    case 'eng-championship':
+      return 'soccer_efl_champ';
+    case 'esp-laliga':
+      return 'soccer_spain_la_liga';
+    case 'fra-ligue1':
+      return 'soccer_france_ligue_one';
+    case 'tur-superlig':
+      return 'soccer_turkey_super_league';
+    case 'nba':
+    case 'nba-east':
+    case 'nba-west':
+      return 'basketball_nba';
+    default:
+      return null;
+  }
+}
+
+function mapOddsApiEvent(ev, league) {
+  const home = ev.home_team || 'Home';
+  const away = ev.away_team || 'Away';
+  const kickoff = ev.commence_time;
+  const kickoffMs = kickoff ? new Date(kickoff).getTime() : NaN;
+  const completed = ev.completed === true;
+  const started = completed || (!Number.isNaN(kickoffMs) && kickoffMs <= Date.now());
+  let score = null;
+  if (completed && Array.isArray(ev.scores) && ev.scores.length >= 2) {
+    const hs = ev.scores.find((s) => s.name === home)?.score;
+    const as = ev.scores.find((s) => s.name === away)?.score;
+    if (hs != null && as != null) score = `${hs}:${as}`;
+  }
+  return {
+    id: String(ev.id || `${home}-${away}-${kickoff}`),
+    leagueId: league.id,
+    leagueName: league.name,
+    sport: league.sport || 'football',
+    home,
+    away,
+    kickoff,
+    finished: completed,
+    started: Boolean(started && !completed) || completed,
+    notStarted: !completed && !Number.isNaN(kickoffMs) && kickoffMs > Date.now(),
+    score,
+    provider: 'oddsapi',
+    state: completed ? 'finished' : started ? 'live' : 'not started'
+  };
+}
+
+/** Skip re-hitting Odds after a hard failure (invalid key / 429) during Highlightly cooldown. */
+const oddsFailUntil = new Map();
+
+/**
+ * Real Odds API events for today (Europe/Istanbul day) — never invents fixtures.
+ */
+async function getOddsApiTodayFixtures(league, apiKey) {
+  const sportKey = oddsSportKeyForLeague(league.id);
+  if (!sportKey || !apiKey) return null;
+  if ((oddsFailUntil.get(sportKey) || 0) > Date.now()) return null;
+
+  const day = todayIso();
+  const cacheKey = `oddsapi-day-${sportKey}-${day}`;
+  const cached = readCacheFreshOrStale(cacheKey, HIGHLIGHTLY_FRESH_MS, HIGHLIGHTLY_STALE_MS);
+  if (cached?.data && Array.isArray(cached.data)) {
+    const mapped = cached.data
+      .map((ev) => mapOddsApiEvent(ev, league))
+      .filter((m) => !m.finished && sameLocalDay(m.kickoff, day));
+    return {
+      ok: true,
+      matches: mapped,
+      source: cached.stale ? 'oddsapi-cache-stale' : 'oddsapi-cache',
+      day,
+      rawCount: cached.data.length
+    };
+  }
+
+  // scores?daysFrom=1 includes upcoming + recent completed for the sport
+  let res = await oddsApiGet(`/v4/sports/${sportKey}/scores?daysFrom=1`, apiKey);
+  if (!res.ok) {
+    res = await oddsApiGet(
+      `/v4/sports/${sportKey}/odds?regions=eu&markets=h2h&oddsFormat=decimal`,
+      apiKey
+    );
+  }
+  if (!res.ok || !Array.isArray(res.data)) {
+    oddsFailUntil.set(sportKey, Date.now() + 10 * 60 * 1000);
+    return null;
+  }
+
+  writeCache(cacheKey, res.data);
+  const mapped = res.data
+    .map((ev) => mapOddsApiEvent(ev, league))
+    .filter((m) => !m.finished && sameLocalDay(m.kickoff, day));
+  return {
+    ok: true,
+    matches: mapped,
+    source: 'oddsapi',
+    day,
+    rawCount: res.data.length
+  };
+}
+
+function highlightlyCacheKey(league, day) {
+  return `highlightly-day-${league.id}-${day}`;
+}
+
+function cachedHighlightlyResult(league, day, { allowStale }) {
+  const hit = readCacheFreshOrStale(
+    highlightlyCacheKey(league, day),
+    HIGHLIGHTLY_FRESH_MS,
+    allowStale ? HIGHLIGHTLY_STALE_MS : HIGHLIGHTLY_FRESH_MS
+  );
+  if (!hit || !Array.isArray(hit.data)) return null;
+  const matches = hit.data
+    .map((m) => mapHighlightlyMatch(m, league))
+    .filter((m) => !m.finished);
+  return {
+    ok: true,
+    matches,
+    source: hit.stale ? 'highlightly-cache-stale' : 'highlightly-cache',
+    day,
+    rawCount: hit.data.length,
+    note: hit.stale ? RATE_LIMIT_STALE_NOTE : undefined
+  };
+}
+
 /**
  * Fixed non-Germany path: Highlightly requires a primary filter.
- * Query by leagueName + date + timezone (Europe/Istanbul) instead of
- * fetching the whole day and fuzzy-matching JSON (which left leagues empty/failing).
+ * Query by leagueName + date + timezone (Europe/Istanbul).
+ * Cache + in-flight dedupe shared with live ticker; 429 → stale cache or Odds API.
  */
-async function getHighlightlyToday(league, apiKey) {
+async function getHighlightlyToday(league, apiKey, keys = {}) {
   const day = todayIso();
-  const host = (league.sport || 'football') === 'basketball' ? 'basketball.highlightly.net' : 'soccer.highlightly.net';
-  const leagueName = league.highlightlyName || league.name;
-  const params = new URLSearchParams({
-    leagueName,
-    date: day,
-    timezone: 'Europe/Istanbul',
-    limit: '100'
-  });
-  if (league.countryCode) params.set('countryCode', league.countryCode);
+  const dedupeKey = `${league.id}:${day}`;
+  if (highlightlyInflight.has(dedupeKey)) {
+    return highlightlyInflight.get(dedupeKey);
+  }
 
-  const paths = [`/matches?${params.toString()}`];
-  // Fallback without countryCode if first fails empty — still league-scoped
-  if (league.countryCode) {
-    const p2 = new URLSearchParams({
+  const run = (async () => {
+    const fresh = cachedHighlightlyResult(league, day, { allowStale: false });
+    if (fresh) return fresh;
+
+    const coolMs = highlightlyCooldownRemainingMs();
+    if (coolMs > 0) {
+      const stale = cachedHighlightlyResult(league, day, { allowStale: true });
+      if (stale) {
+        return { ...stale, note: RATE_LIMIT_STALE_NOTE, rateLimited: true, retryAfterMs: coolMs };
+      }
+      const oddsFallback = await getOddsApiTodayFixtures(league, keys.oddsApi);
+      if (oddsFallback?.ok) {
+        return {
+          ...oddsFallback,
+          note: RATE_LIMIT_STALE_NOTE,
+          rateLimited: true,
+          retryAfterMs: coolMs
+        };
+      }
+      return {
+        ok: false,
+        rateLimited: true,
+        retryAfterMs: coolMs,
+        error: RATE_LIMIT_MSG,
+        matches: [],
+        probe: highlightlyUnlockProbeShape(league.id)
+      };
+    }
+
+    const host =
+      (league.sport || 'football') === 'basketball' ? 'basketball.highlightly.net' : 'soccer.highlightly.net';
+    const leagueName = league.highlightlyName || league.name;
+    const params = new URLSearchParams({
       leagueName,
       date: day,
       timezone: 'Europe/Istanbul',
       limit: '100'
     });
-    paths.push(`/matches?${p2.toString()}`);
-  }
+    if (league.countryCode) params.set('countryCode', league.countryCode);
 
-  let lastErr = null;
-  for (const p of paths) {
-    const res = await highlightlyGet(host, p, apiKey);
-    if (!res.ok) {
-      lastErr = res.error;
-      if (res.locked) {
-        return { ok: false, locked: true, error: res.error, matches: [], probe: highlightlyUnlockProbeShape(league.id) };
-      }
-      continue;
+    const paths = [`/matches?${params.toString()}`];
+    if (league.countryCode) {
+      const p2 = new URLSearchParams({
+        leagueName,
+        date: day,
+        timezone: 'Europe/Istanbul',
+        limit: '100'
+      });
+      paths.push(`/matches?${p2.toString()}`);
     }
-    const list = normalizeHighlightlyList(res.data);
-    const mapped = list
-      .map((m) => mapHighlightlyMatch(m, league))
-      .filter((m) => !m.finished);
+
+    let lastErr = null;
+    let rateLimited = false;
+    let retryAfterMs = null;
+
+    for (const p of paths) {
+      const res = await highlightlyGet(host, p, apiKey);
+      if (!res.ok) {
+        lastErr = res.error;
+        if (res.locked) {
+          return {
+            ok: false,
+            locked: true,
+            error: res.error,
+            matches: [],
+            probe: highlightlyUnlockProbeShape(league.id)
+          };
+        }
+        if (res.rateLimited || res.status === 429) {
+          rateLimited = true;
+          retryAfterMs = res.retryAfterMs || retryAfterMs;
+          noteHighlightlyRateLimit(retryAfterMs || 20000);
+          // Do not spam a second path after 429
+          break;
+        }
+        continue;
+      }
+      const list = normalizeHighlightlyList(res.data);
+      writeCache(highlightlyCacheKey(league, day), list);
+      const mapped = list
+        .map((m) => mapHighlightlyMatch(m, league))
+        .filter((m) => !m.finished);
+      return {
+        ok: true,
+        matches: mapped,
+        source: 'highlightly',
+        day,
+        query: `https://${host}${p}`,
+        rawCount: list.length
+      };
+    }
+
+    if (rateLimited) {
+      const stale = cachedHighlightlyResult(league, day, { allowStale: true });
+      if (stale) {
+        return { ...stale, note: RATE_LIMIT_STALE_NOTE, rateLimited: true, retryAfterMs };
+      }
+      const oddsFallback = await getOddsApiTodayFixtures(league, keys.oddsApi);
+      if (oddsFallback?.ok) {
+        return {
+          ...oddsFallback,
+          note: RATE_LIMIT_STALE_NOTE,
+          rateLimited: true,
+          retryAfterMs
+        };
+      }
+      return {
+        ok: false,
+        rateLimited: true,
+        retryAfterMs,
+        error: RATE_LIMIT_MSG,
+        matches: [],
+        probe: highlightlyUnlockProbeShape(league.id)
+      };
+    }
+
     return {
-      ok: true,
-      matches: mapped,
-      source: 'highlightly',
-      day,
-      query: `https://${host}${p}`,
-      rawCount: list.length
+      ok: false,
+      error: lastErr || 'Highlightly fixtures unavailable',
+      matches: [],
+      probe: highlightlyUnlockProbeShape(league.id)
     };
+  })();
+
+  highlightlyInflight.set(dedupeKey, run);
+  try {
+    return await run;
+  } finally {
+    highlightlyInflight.delete(dedupeKey);
   }
-  return {
-    ok: false,
-    error: lastErr || 'Highlightly fixtures unavailable',
-    matches: [],
-    probe: highlightlyUnlockProbeShape(league.id)
-  };
 }
 
 function normalizeHighlightlyList(data) {
@@ -487,7 +715,7 @@ async function getTodayMatches(leagueId, keys) {
     };
   }
 
-  return getHighlightlyToday(league, keys.highlightly);
+  return getHighlightlyToday(league, keys.highlightly, keys);
 }
 
 function matchHasStarted(match) {
@@ -557,11 +785,13 @@ module.exports = {
   getUpcomingNotStarted,
   getOpenLigaToday,
   getHighlightlyToday,
+  getOddsApiTodayFixtures,
   getPandascoreToday,
   getNhlToday,
   getNhlUpcoming,
   matchHasStarted,
   highlightlyUnlockProbeShape,
   nhlTeamName,
-  mapNhlGame
+  mapNhlGame,
+  oddsSportKeyForLeague
 };

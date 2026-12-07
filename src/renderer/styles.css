@@ -403,6 +403,7 @@ body {
 
 .status-line { min-height: 1.2rem; font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0; font-family: var(--mono); }
 .status-line.ok { color: var(--pitch-bright); }
+.status-line.warn { color: var(--warn, #c4a35a); }
 .status-line.err { color: var(--danger); }
 
 .match-list, .bet-list { display: flex; flex-direction: column; gap: 0.55rem; }

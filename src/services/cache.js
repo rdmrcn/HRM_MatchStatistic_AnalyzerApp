@@ -13,16 +13,37 @@ function cachePath(key) {
   return path.join(cacheDir(), `${safe}.json`);
 }
 
-function readCache(key, maxAgeMs) {
+function readCacheEntry(key) {
   try {
     const p = cachePath(key);
     if (!fs.existsSync(p)) return null;
     const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
-    if (maxAgeMs && Date.now() - raw.savedAt > maxAgeMs) return null;
-    return raw.data;
+    if (!raw || typeof raw !== 'object') return null;
+    return { data: raw.data, savedAt: raw.savedAt || 0 };
   } catch {
     return null;
   }
+}
+
+function readCache(key, maxAgeMs) {
+  const entry = readCacheEntry(key);
+  if (!entry) return null;
+  if (maxAgeMs && Date.now() - entry.savedAt > maxAgeMs) return null;
+  return entry.data;
+}
+
+/** Prefer fresh; if expired, still return data when within staleMaxAgeMs (e.g. after 429). */
+function readCacheFreshOrStale(key, maxAgeMs, staleMaxAgeMs) {
+  const entry = readCacheEntry(key);
+  if (!entry) return null;
+  const age = Date.now() - entry.savedAt;
+  if (maxAgeMs && age <= maxAgeMs) {
+    return { data: entry.data, cached: true, stale: false, ageMs: age, savedAt: entry.savedAt };
+  }
+  if (staleMaxAgeMs && age <= staleMaxAgeMs) {
+    return { data: entry.data, cached: true, stale: true, ageMs: age, savedAt: entry.savedAt };
+  }
+  return null;
 }
 
 function writeCache(key, data) {
@@ -33,4 +54,4 @@ function writeCache(key, data) {
   }
 }
 
-module.exports = { readCache, writeCache, cacheDir };
+module.exports = { readCache, readCacheEntry, readCacheFreshOrStale, writeCache, cacheDir };

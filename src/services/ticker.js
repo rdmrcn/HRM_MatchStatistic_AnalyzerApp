@@ -139,11 +139,19 @@ async function buildLiveTicker(keys = {}, locale = 'tr') {
   const sources = new Set();
   const errors = [];
 
-  for (const league of leagues) {
+  // Key-free first, then at most a few Highlightly leagues — shared cache/dedupe
+  // with Maçlar so ticker + match list do not hammer the same endpoint.
+  const keyFree = leagues.filter((l) => l.provider === 'openligadb' || l.provider === 'nhlapi');
+  const keyed = leagues.filter((l) => l.provider !== 'openligadb' && l.provider !== 'nhlapi');
+  const ordered = [...keyFree, ...keyed.slice(0, 3)];
+
+  for (const league of ordered) {
     try {
       const res = await getTodayMatches(league.id, keys);
       if (!res.ok) {
         if (!res.locked) errors.push({ leagueId: league.id, error: res.error || 'fetch failed' });
+        // On Highlightly 429, stop further keyed leagues this tick (cooldown + cache cover rest)
+        if (res.rateLimited && league.provider === 'highlightly') break;
         continue;
       }
       if (res.source) sources.add(res.source);

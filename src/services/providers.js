@@ -59,40 +59,111 @@ async function openLigaGet(pathPart, { cacheKey, maxAgeMs = 6 * 60 * 60 * 1000 }
   return { ok: true, data: res.json, cached: false };
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseRetryAfterMs(headerVal) {
+  if (headerVal == null || headerVal === '') return null;
+  const raw = Array.isArray(headerVal) ? headerVal[0] : headerVal;
+  const asNum = Number(raw);
+  if (Number.isFinite(asNum) && asNum >= 0) return Math.min(120000, Math.max(0, asNum * 1000));
+  const when = Date.parse(String(raw));
+  if (!Number.isNaN(when)) return Math.min(120000, Math.max(0, when - Date.now()));
+  return null;
+}
+
+/** Process-wide Highlightly cooldown after hard 429 — stops Yenile/ticker spam. */
+let highlightlyCooldownUntil = 0;
+
+function noteHighlightlyRateLimit(retryAfterMs) {
+  const wait = Math.max(retryAfterMs || 20000, 15000);
+  highlightlyCooldownUntil = Math.max(highlightlyCooldownUntil, Date.now() + wait);
+}
+
+function highlightlyCooldownRemainingMs() {
+  return Math.max(0, highlightlyCooldownUntil - Date.now());
+}
+
 /**
  * Highlightly direct host (soccer.highlightly.net / basketball.highlightly.net)
  * needs x-rapidapi-key only. RapidAPI host header is optional and harmless.
+ * HTTP 429 → exponential backoff + Retry-After (when present).
  */
-async function highlightlyGet(host, pathAndQuery, apiKey) {
+async function highlightlyGet(host, pathAndQuery, apiKey, { maxRetries = 2, respectCooldown = true } = {}) {
   if (!apiKey) return { ok: false, error: 'Highlightly API key not set', locked: true };
+  if (respectCooldown) {
+    const cool = highlightlyCooldownRemainingMs();
+    if (cool > 0) {
+      return {
+        ok: false,
+        error: `Highlightly HTTP 429`,
+        status: 429,
+        rateLimited: true,
+        retryAfterMs: cool
+      };
+    }
+  }
+
   const url = `https://${host}${pathAndQuery}`;
-  const res = await requestJson(url, {
-    'x-rapidapi-key': apiKey,
-    'X-API-Key': apiKey
-  });
-  if (res.status === 401 || res.status === 403) {
-    return {
-      ok: false,
-      error: res.json?.error || res.json?.message || `Highlightly HTTP ${res.status}`,
-      status: res.status
-    };
+  let last429 = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const res = await requestJson(url, {
+      'x-rapidapi-key': apiKey,
+      'X-API-Key': apiKey
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      return {
+        ok: false,
+        error: res.json?.error || res.json?.message || `Highlightly HTTP ${res.status}`,
+        status: res.status
+      };
+    }
+    if (res.status === 400) {
+      return {
+        ok: false,
+        error: res.json?.error || res.json?.message || res.body?.slice?.(0, 200) || `Highlightly HTTP 400`,
+        status: 400
+      };
+    }
+    if (res.status === 429) {
+      const retryAfterMs =
+        parseRetryAfterMs(res.headers?.['retry-after']) ??
+        Math.min(60000, 1000 * Math.pow(2, attempt));
+      last429 = {
+        ok: false,
+        error: 'Highlightly HTTP 429',
+        status: 429,
+        rateLimited: true,
+        retryAfterMs
+      };
+      // Cooldown for OTHER callers; this call continues its own backoff loop.
+      noteHighlightlyRateLimit(retryAfterMs);
+      if (attempt >= maxRetries) break;
+      await sleep(retryAfterMs);
+      continue;
+    }
+    if (res.status < 200 || res.status >= 300) {
+      return {
+        ok: false,
+        error: `Highlightly HTTP ${res.status}`,
+        status: res.status,
+        body: res.body?.slice?.(0, 200)
+      };
+    }
+    return { ok: true, data: res.json };
   }
-  if (res.status === 400) {
-    return {
+
+  return (
+    last429 || {
       ok: false,
-      error: res.json?.error || res.json?.message || res.body?.slice?.(0, 200) || `Highlightly HTTP 400`,
-      status: 400
-    };
-  }
-  if (res.status < 200 || res.status >= 300) {
-    return {
-      ok: false,
-      error: `Highlightly HTTP ${res.status}`,
-      status: res.status,
-      body: res.body?.slice?.(0, 200)
-    };
-  }
-  return { ok: true, data: res.json };
+      error: 'Highlightly HTTP 429',
+      status: 429,
+      rateLimited: true
+    }
+  );
 }
 
 async function oddsApiGet(pathAndQuery, apiKey) {
@@ -226,5 +297,8 @@ module.exports = {
   testOddsApi,
   testPandascore,
   todayIso,
-  seasonYearForOpenLiga
+  seasonYearForOpenLiga,
+  highlightlyCooldownRemainingMs,
+  noteHighlightlyRateLimit,
+  parseRetryAfterMs
 };

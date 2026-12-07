@@ -137,6 +137,9 @@ const I18N = {
     loadingMatches: 'Bugünün bitmemiş maçları yükleniyor…',
     matchesCount: '{n} bitmemiş maç{src}',
     noMatches: 'Bu ligde bugün bitmemiş maç yok (veya maç günü başlamadı). Daha sonra Yenile deneyin.',
+    rateLimitHit:
+      'Highlightly limit aşıldı — biraz bekleyin. Önbellekte maç yok / Rate limit — please wait. No cached fixtures.',
+    rateLimitCached: 'Limit (429) — önbellek / cached fixtures gösteriliyor',
     analyze: 'Analiz',
     kickoffTbd: 'Başlama saati belirsiz',
     suggestedBets: 'İsabet odaklı öneriler',
@@ -367,6 +370,9 @@ const I18N = {
     loadingMatches: 'Loading today’s unfinished matches…',
     matchesCount: '{n} unfinished match(es){src}',
     noMatches: 'No unfinished matches for today in this league (or the matchday has not started). Try Refresh later.',
+    rateLimitHit:
+      'Highlightly rate limit — please wait. No cached fixtures. / Limit aşıldı — biraz bekleyin.',
+    rateLimitCached: 'Rate limit (429) — showing cached fixtures / önbellek',
     analyze: 'Analyze',
     kickoffTbd: 'Kickoff TBD',
     suggestedBets: 'Hit-rate-first suggestions',
@@ -840,15 +846,38 @@ function renderLeagueGrid() {
 async function loadMatches() {
   const status = document.getElementById('match-status');
   const list = document.getElementById('match-list');
+  const refreshBtn = document.getElementById('btn-refresh-matches');
   status.textContent = tr('loadingMatches');
   status.className = 'status-line';
   list.innerHTML = '';
   try {
     const res = await api.getMatches(state.league.id);
     if (!res.ok) {
-      status.textContent = res.error || 'Error';
+      const errText =
+        res.rateLimited ? res.error || tr('rateLimitHit') : res.error || 'Error';
+      status.textContent = errText;
       status.className = 'status-line err';
-      if (res.locked) {
+      if (res.rateLimited) {
+        list.innerHTML = `<div class="empty">${escapeHtml(errText)}</div>`;
+        if (refreshBtn && res.retryAfterMs) {
+          refreshBtn.disabled = true;
+          const unlockAt = Date.now() + Math.min(Number(res.retryAfterMs) || 20000, 120000);
+          const prev = refreshBtn.dataset.rateUnlock;
+          refreshBtn.dataset.rateUnlock = String(unlockAt);
+          if (!prev) {
+            const tick = () => {
+              const until = Number(refreshBtn.dataset.rateUnlock || 0);
+              if (Date.now() >= until) {
+                refreshBtn.disabled = false;
+                delete refreshBtn.dataset.rateUnlock;
+                return;
+              }
+              setTimeout(tick, 1000);
+            };
+            setTimeout(tick, 1000);
+          }
+        }
+      } else if (res.locked) {
         const probe = res.probe ? `<div class="tiny muted" style="margin-top:0.5rem">${escapeHtml(res.probe.url || '')}</div>` : '';
         list.innerHTML = `<div class="empty">${escapeHtml(res.error)}<br/><button class="btn primary" id="btn-lock-setup">${escapeHtml(
           tr('goSetup')
@@ -863,8 +892,9 @@ async function loadMatches() {
     }
     state.matches = res.matches || [];
     const src = res.source ? ` · ${res.source}` : '';
-    status.textContent = tr('matchesCount', { n: state.matches.length, src });
-    status.className = 'status-line ok';
+    const note = res.note ? ` · ${res.note}` : res.rateLimited ? ` · ${tr('rateLimitCached')}` : '';
+    status.textContent = tr('matchesCount', { n: state.matches.length, src }) + note;
+    status.className = res.rateLimited || String(res.source || '').includes('stale') ? 'status-line warn' : 'status-line ok';
     if (!state.matches.length) {
       list.innerHTML = `<div class="empty">${escapeHtml(tr('noMatches'))}</div>`;
       return;
