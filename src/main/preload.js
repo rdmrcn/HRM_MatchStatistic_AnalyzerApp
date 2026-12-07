@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('api', {
   playHistory: (payload) => ipcRenderer.invoke('history:play', payload),
   settleHistory: () => ipcRenderer.invoke('history:settle'),
   manualSettleHistory: (payload) => ipcRenderer.invoke('history:manualSettle', payload),
+  getLiveTicker: () => ipcRenderer.invoke('ticker:today'),
+  resolveTickerItem: (item) => ipcRenderer.invoke('ticker:resolve', item),
   unlockProbe: (leagueId) => ipcRenderer.invoke('unlock:probe', leagueId),
   openExternal: (url) => ipcRenderer.invoke('shell:open', url)
 });

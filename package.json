@@ -1,7 +1,7 @@
 {
   "name": "bet-analytics",
-  "version": "1.5.0",
-  "description": "Football, basketball, NHL hockey & CS esports bet analytics desktop app (TR/EN)",
+  "version": "1.6.0",
+  "description": "Football, basketball, NHL hockey & CS esports bet analytics desktop app (TR/EN) — live ticker + ultra v2",
   "main": "src/main/main.js",
   "author": "Reha Demircan",
   "license": "MIT",

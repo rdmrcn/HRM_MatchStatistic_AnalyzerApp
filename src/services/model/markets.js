@@ -5,11 +5,13 @@
 const {
   clamp,
   threeWayFromElo,
-  blendedRates,
   buildMatchStrength,
   eloWinProb
 } = require('./strength');
 const { buildWhyBullets, reasoningFromBullets } = require('./why');
+const { poissonCdf, poissonOver, bttsYes } = require('./poisson');
+const { projectedRates, formMomentum } = require('./form');
+const { summarizeMeetings } = require('./meetings');
 
 function hashStr(s) {
   let h = 0;
@@ -32,25 +34,41 @@ function withWhy(candidate, extras) {
 function footballCandidates(match, ctx, opts = {}) {
   const locale = opts.locale || 'en';
   const data = opts.data || null;
-  const strength = buildMatchStrength({ ...ctx, sport: 'football' }, match);
-  const [pH, pD, pA] = threeWayFromElo(strength.homeElo, strength.awayElo);
-
-  const homeR = blendedRates(ctx.homeForm, ctx.homeStanding, 1.3, 1.2);
-  const awayR = blendedRates(ctx.awayForm, ctx.awayStanding, 1.1, 1.3);
-  const expHome = clamp((homeR.for + awayR.against) / 2, 0.4, 3.2);
-  const expAway = clamp((awayR.for + homeR.against) / 2, 0.4, 3.0);
-  const expTotal = expHome + expAway;
-
-  const pOver15 = clamp(1 - Math.exp(-expTotal) * (1 + expTotal), 0.35, 0.92);
-  const pOver25 = clamp(1 - Math.exp(-expTotal) * (1 + expTotal + (expTotal * expTotal) / 2), 0.22, 0.78);
-  const pBtts = clamp(
-    1 - Math.exp(-expHome) - Math.exp(-expAway) + Math.exp(-(expHome + expAway)),
-    0.28,
-    0.78
+  const meetings = ctx.meetingsSummary || summarizeMeetings(ctx.h2h, match.home, match.away);
+  const strength = buildMatchStrength(
+    { ...ctx, sport: 'football', meetingsSummary: meetings },
+    match
   );
+  // Momentum nudge on 3-way (small, honest)
+  const mom = (formMomentum(ctx.homeForm) - formMomentum(ctx.awayForm)) * 0.04;
+  let [pH, pD, pA] = threeWayFromElo(strength.homeElo, strength.awayElo);
+  pH = clamp(pH + mom, 0.12, 0.78);
+  pA = clamp(pA - mom, 0.1, 0.75);
+  const s3 = pH + pD + pA;
+  pH /= s3;
+  pD /= s3;
+  pA /= s3;
+
+  const rates = projectedRates(ctx, 1.3, 1.2);
+  const expHome = rates.expHome;
+  const expAway = rates.expAway;
+  const expTotal = rates.expTotal;
+
+  const pOver15 = clamp(poissonOver(1.5, expTotal), 0.35, 0.92);
+  const pOver25 = clamp(poissonOver(2.5, expTotal), 0.22, 0.78);
+  const pBtts = clamp(bttsYes(expHome, expAway), 0.28, 0.78);
   const pHomeFh = clamp(pH * 0.72 + 0.08, 0.18, 0.62);
 
-  const base = { match, ctx, data, strength, expHome, expAway, unit: 'goals', locale };
+  const base = {
+    match,
+    ctx: { ...ctx, meetingsSummary: meetings },
+    data,
+    strength,
+    expHome,
+    expAway,
+    unit: 'goals',
+    locale
+  };
 
   return [
     withWhy({ market: 'Match Winner', selection: match.home, probability: pH }, base),
@@ -70,16 +88,19 @@ function basketballCandidates(match, ctx, opts = {}) {
   const locale = opts.locale || 'en';
   const data = opts.data || null;
   const hasForm = (ctx.homeForm?.played || 0) >= 2 || (ctx.awayForm?.played || 0) >= 2;
-  const strength = buildMatchStrength({ ...ctx, sport: 'basketball' }, match);
+  const meetings = ctx.meetingsSummary || summarizeMeetings(ctx.h2h, match.home, match.away);
+  const strength = buildMatchStrength(
+    { ...ctx, sport: 'basketball', meetingsSummary: meetings },
+    match
+  );
 
   let expTotal;
   let expHome;
   let expAway;
   if (hasForm || ctx.homeStanding?.played) {
-    const homeR = blendedRates(ctx.homeForm, ctx.homeStanding, 110, 110);
-    const awayR = blendedRates(ctx.awayForm, ctx.awayStanding, 108, 112);
-    expHome = clamp((homeR.for + awayR.against) / 2, 85, 130);
-    expAway = clamp((awayR.for + homeR.against) / 2, 85, 128);
+    const rates = projectedRates(ctx, 110, 110);
+    expHome = clamp(rates.expHome, 85, 130);
+    expAway = clamp(rates.expAway, 85, 128);
     expTotal = expHome + expAway;
   } else {
     const seed = hashStr(`${match.id}:${match.home}:${match.away}`);
@@ -89,13 +110,23 @@ function basketballCandidates(match, ctx, opts = {}) {
     expAway = expTotal - expHome;
   }
 
-  const pHome = clamp(strength.homeWin2, 0.28, 0.78);
+  const mom = (formMomentum(ctx.homeForm) - formMomentum(ctx.awayForm)) * 0.03;
+  const pHome = clamp(strength.homeWin2 + mom, 0.28, 0.78);
   const pOver160 = clamp(1 / (1 + Math.exp(-(expTotal - 160) / 8)), 0.55, 0.95);
   const pOver220 = clamp(1 / (1 + Math.exp(-(expTotal - 220) / 10)), 0.35, 0.82);
   const pHomeOver80 = clamp(1 / (1 + Math.exp(-(expHome - 80) / 6)), 0.4, 0.9);
   const pAwayOver80 = clamp(1 / (1 + Math.exp(-(expAway - 80) / 6)), 0.4, 0.9);
 
-  const base = { match, ctx, data, strength, expHome, expAway, unit: 'points', locale };
+  const base = {
+    match,
+    ctx: { ...ctx, meetingsSummary: meetings },
+    data,
+    strength,
+    expHome,
+    expAway,
+    unit: 'points',
+    locale
+  };
 
   return [
     withWhy({ market: 'Match Winner', selection: match.home, probability: pHome }, base),
@@ -147,27 +178,36 @@ function esportsCandidates(match, ctx, opts = {}) {
 function hockeyCandidates(match, ctx, opts = {}) {
   const locale = opts.locale || 'en';
   const data = opts.data || null;
-  const strength = buildMatchStrength({ ...ctx, sport: 'hockey' }, match);
-  const pHome = clamp(strength.homeWin2, 0.28, 0.78);
+  const meetings = ctx.meetingsSummary || summarizeMeetings(ctx.h2h, match.home, match.away);
+  const strength = buildMatchStrength(
+    { ...ctx, sport: 'hockey', meetingsSummary: meetings },
+    match
+  );
+  const mom = (formMomentum(ctx.homeForm) - formMomentum(ctx.awayForm)) * 0.035;
+  const pHome = clamp(strength.homeWin2 + mom, 0.28, 0.78);
   const pAway = 1 - pHome;
 
-  const homeR = blendedRates(ctx.homeForm, ctx.homeStanding, 3.0, 3.0);
-  const awayR = blendedRates(ctx.awayForm, ctx.awayStanding, 2.9, 3.1);
-  const expHome = clamp((homeR.for + awayR.against) / 2, 1.6, 4.4);
-  const expAway = clamp((awayR.for + homeR.against) / 2, 1.5, 4.2);
+  const rates = projectedRates(ctx, 3.0, 3.0);
+  const expHome = clamp(rates.expHome, 1.6, 4.4);
+  const expAway = clamp(rates.expAway, 1.5, 4.2);
   const expTotal = expHome + expAway;
 
-  // Poisson-ish totals around 5.5 / 6.5
+  // Poisson totals around 5.5 / 6.5
   const pOver55 = clamp(1 - poissonCdf(5, expTotal), 0.35, 0.82);
   const pOver65 = clamp(1 - poissonCdf(6, expTotal), 0.22, 0.7);
-  const pBtts = clamp(
-    1 - Math.exp(-expHome) - Math.exp(-expAway) + Math.exp(-(expHome + expAway)),
-    0.45,
-    0.88
-  );
+  const pBtts = clamp(bttsYes(expHome, expAway), 0.45, 0.88);
   const pHomeMinus15 = clamp(pHome * 0.42 + 0.08, 0.18, 0.48);
 
-  const base = { match, ctx, data, strength, expHome, expAway, unit: 'goals_hockey', locale };
+  const base = {
+    match,
+    ctx: { ...ctx, meetingsSummary: meetings },
+    data,
+    strength,
+    expHome,
+    expAway,
+    unit: 'goals_hockey',
+    locale
+  };
 
   return [
     withWhy({ market: 'Match Winner', selection: match.home, probability: pHome }, base),
@@ -184,17 +224,6 @@ function hockeyCandidates(match, ctx, opts = {}) {
       base
     )
   ];
-}
-
-function poissonCdf(k, lambda) {
-  // P(X <= k) for Poisson
-  let term = Math.exp(-lambda);
-  let sum = term;
-  for (let i = 1; i <= k; i++) {
-    term *= lambda / i;
-    sum += term;
-  }
-  return clamp(sum, 0, 1);
 }
 
 function candidatesForSport(sport, match, ctx, opts = {}) {

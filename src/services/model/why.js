@@ -43,11 +43,28 @@ function eloBullet(homeElo, awayElo) {
   };
 }
 
-function h2hBullet(h2h) {
+function h2hBullet(h2h, meetingsSummary) {
+  if (meetingsSummary && meetingsSummary.count) {
+    const bits = (meetingsSummary.recent || []).slice(0, 3).map((g) => {
+      if (g.score) return `${g.home || '?'} ${g.score} ${g.away || '?'}`;
+      return String(g.date || '').slice(0, 10);
+    });
+    const rec = `${meetingsSummary.homeWins}-${meetingsSummary.draws}-${meetingsSummary.awayWins}`;
+    const avg =
+      meetingsSummary.avgTotal != null
+        ? ` · avg ${meetingsSummary.avgTotal}`
+        : '';
+    return {
+      en: `Last meetings ${rec}${avg}: ${bits.join(' · ') || '—'}.`,
+      tr: `Son karşılaşmalar ${rec}${
+        meetingsSummary.avgTotal != null ? ` · ort. ${meetingsSummary.avgTotal}` : ''
+      }: ${bits.join(' · ') || '—'}.`
+    };
+  }
   if (!Array.isArray(h2h) || !h2h.length) {
     return {
-      en: 'No recent H2H sample in free season data.',
-      tr: 'Ücretsiz sezon verisinde yakın H2H yok.'
+      en: 'No recent H2H / last-meetings sample in free season data.',
+      tr: 'Ücretsiz sezon verisinde yakın H2H / karşılaşma yok.'
     };
   }
   const bits = h2h.slice(0, 3).map((g) => {
@@ -137,7 +154,7 @@ function buildWhyBullets({ match, ctx, data, strength, expHome, expAway, unit, m
   pushUnique(bullets, standingBullet('Home', ctx.homeStanding));
   pushUnique(bullets, standingBullet('Away', ctx.awayStanding));
   if (strength) pushUnique(bullets, eloBullet(strength.homeElo, strength.awayElo));
-  pushUnique(bullets, h2hBullet(ctx.h2h));
+  pushUnique(bullets, h2hBullet(ctx.h2h, ctx.meetingsSummary));
   const hs = splitBullet(ctx.homeStanding, 'home');
   const as = splitBullet(ctx.awayStanding, 'away');
   if (hs) pushUnique(bullets, hs);
@@ -150,7 +167,15 @@ function buildWhyBullets({ match, ctx, data, strength, expHome, expAway, unit, m
   if (hr) pushUnique(bullets, hr);
   if (ar) pushUnique(bullets, ar);
   pushUnique(bullets, lineupsBullet(Boolean(ctx.lineups || ctx.hasLineups), ctx.lineupsNote));
-  pushUnique(bullets, injuriesBullet());
+  pushUnique(
+    bullets,
+    ctx.injuriesAvailable
+      ? {
+          en: ctx.injuriesNote || 'Injury notes available from source.',
+          tr: ctx.injuriesNote || 'Kaynaktan sakatlık notu var.'
+        }
+      : injuriesBullet()
+  );
   if (data) pushUnique(bullets, confidenceBullet(data.score, data.thin));
 
   // Market-specific short tip (honest)
@@ -161,7 +186,7 @@ function buildWhyBullets({ match, ctx, data, strength, expHome, expAway, unit, m
     });
   }
 
-  return bullets.slice(0, 8);
+  return bullets.slice(0, 10);
 }
 
 function formatWhy(bullets, locale = 'en') {

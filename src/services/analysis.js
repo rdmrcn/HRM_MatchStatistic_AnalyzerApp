@@ -3,6 +3,7 @@ const { openLigaGet, highlightlyGet, oddsApiGet, nhlGet, seasonYearForOpenLiga }
 const { t } = require('../i18n/messages');
 const { candidatesForSport } = require('./model/markets');
 const { buildMatchStrength, restDays } = require('./model/strength');
+const { enrichContext } = require('./model');
 const { nhlTeamName } = require('./matches');
 
 /**
@@ -854,7 +855,7 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
 
   const loaded = await loadAnalysisContext(match, league, keys, loc);
   if (!loaded.ok) return loaded;
-  const ctx = loaded.ctx;
+  const ctx = enrichContext(loaded.ctx, match);
 
   const book = await fetchBookOdds(match, keys);
   const sport = league.sport || match.sport || 'football';
@@ -882,10 +883,13 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
       homeStanding: ctx.homeStanding,
       awayStanding: ctx.awayStanding,
       h2h: ctx.h2h,
+      meetingsSummary: ctx.meetingsSummary || null,
       lineupsNote: ctx.lineupsNote,
-      hasLineups: Boolean(ctx.lineups),
+      hasLineups: Boolean(ctx.lineups || ctx.hasLineups),
       homeRestDays: ctx.homeRestDays,
       awayRestDays: ctx.awayRestDays,
+      homeMomentum: ctx.homeMomentum,
+      awayMomentum: ctx.awayMomentum,
       strength,
       source: ctx.source,
       notes: ctx.notes || [],
@@ -900,11 +904,11 @@ async function analyzeMatch(payload, keys, _store, locale = 'tr') {
     disclaimer: t(loc, 'disclaimer'),
     winRateNote: t(loc, 'winRateNote'),
     sampleThinNote: dataConfidence.thin ? t(loc, 'sampleThinNote') : null,
-    injuriesNote: t(loc, 'injuriesNote'),
+    injuriesNote: ctx.injuriesNote || t(loc, 'injuriesNote'),
     ultraNote:
       loc === 'tr'
-        ? 'Ultra motor: Elo benzeri güç, form, tablo, H2H, iç saha/deplasman, gol oranları ve dinlenme — eksik alanlar atlanır.'
-        : 'Ultra engine: Elo-like strength, form, table, H2H, home/away splits, scoring rates, rest — missing fields skipped.',
+        ? 'Ultra motor v2: Elo güç, form ivmesi, tablo, son karşılaşmalar/H2H, iç saha-deplasman, Poisson gol oranları, dinlenme, kadro (varsa). Sakatlık ücretsiz kaynakta yok — uydurulmaz.'
+        : 'Ultra engine v2: Elo strength, form momentum, table, last meetings/H2H, home-away splits, Poisson rates, rest, lineups when free. Injuries unavailable on free sources — never invented.',
     riskLevels: levels
   };
 }
@@ -919,7 +923,7 @@ async function analyzeMatchSuggested(match, keys, locale = 'tr') {
   const loc = locale === 'en' ? 'en' : 'tr';
   const loaded = await loadAnalysisContext(match, league, keys, loc);
   if (!loaded.ok) return loaded;
-  const ctx = loaded.ctx;
+  const ctx = enrichContext(loaded.ctx, match);
   const book = await fetchBookOdds(match, keys);
   const sport = league.sport || match.sport || 'football';
   const enrichedMatch = {

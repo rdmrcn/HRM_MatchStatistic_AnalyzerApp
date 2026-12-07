@@ -198,13 +198,17 @@ function buildMatchStrength(ctx, match) {
   const awayElo =
     combinedElo(ctx.awayStanding, ctx.awayForm, ctx.tableSize || 18, 0) +
     restAdjustment(ctx.awayRestDays);
-  const h2h = h2hEdge(ctx.h2h, match?.home, match?.away);
+  const h2h =
+    ctx.meetingsSummary && typeof ctx.meetingsSummary.edge === 'number'
+      ? ctx.meetingsSummary.edge
+      : h2hEdge(ctx.h2h, match?.home, match?.away);
   const homeAdj = homeElo + h2h * 80 + splitEdge(ctx.homeStanding, 'home') * 60;
   const awayAdj = awayElo - h2h * 80 + splitEdge(ctx.awayStanding, 'away') * 60;
   return {
     homeElo: Math.round(homeAdj),
     awayElo: Math.round(awayAdj),
     h2hEdge: h2h,
+    meetingsCount: ctx.meetingsSummary?.count || (Array.isArray(ctx.h2h) ? ctx.h2h.length : 0),
     homeWin2: eloWinProb(homeAdj, awayAdj)
   };
 }

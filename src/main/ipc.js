@@ -12,6 +12,7 @@ const {
   playableLegs,
   comboOdds
 } = require('../services/history');
+const { buildLiveTicker, resolveTickerMatch } = require('../services/ticker');
 
 function maskKey(key) {
   if (!key) return '';
@@ -215,6 +216,13 @@ function registerIpc(ipcMain, store) {
     store.set('history', history);
     return { ok: true, entry: result.entry, entries: history, stats: computeTrustStats(history) };
   });
+
+  ipcMain.handle('ticker:today', async () => {
+    const keys = store.get('apiKeys') || {};
+    return buildLiveTicker(keys, getLocale(store));
+  });
+
+  ipcMain.handle('ticker:resolve', (_e, item) => resolveTickerMatch(item));
 
   ipcMain.handle('unlock:probe', (_e, leagueId) => highlightlyUnlockProbeShape(leagueId || 'eng-pl'));
 

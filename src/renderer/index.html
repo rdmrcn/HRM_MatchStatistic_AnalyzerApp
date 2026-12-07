@@ -199,6 +199,32 @@
         </div>
         <p class="tiny scoreboard-note" data-i18n="historyDisclaimer"></p>
         <div id="history-trust" class="trust-panel"></div>
+        <div class="history-filters" id="history-filters">
+          <label class="hist-filter">
+            <span data-i18n="historyFilterStatus">Sonuç</span>
+            <select id="history-filter-status">
+              <option value="all" data-i18n="historyFilterAll">Tümü</option>
+              <option value="won" data-i18n="historyStatusWon">Kazandı</option>
+              <option value="lost" data-i18n="historyStatusLost">Kaybetti</option>
+              <option value="open" data-i18n="historyStatusOpen">Açık</option>
+              <option value="pending" data-i18n="historyStatusPending">Beklemede</option>
+            </select>
+          </label>
+          <label class="hist-filter">
+            <span data-i18n="historyFilterStakeMin">Min stake</span>
+            <input id="history-filter-stake-min" type="text" inputmode="decimal" placeholder="0" />
+          </label>
+          <label class="hist-filter">
+            <span data-i18n="historyFilterStakeMax">Max stake</span>
+            <input id="history-filter-stake-max" type="text" inputmode="decimal" placeholder="" />
+          </label>
+          <label class="hist-filter">
+            <span data-i18n="historyFilterPayoutMin">Min dönüş</span>
+            <input id="history-filter-payout-min" type="text" inputmode="decimal" placeholder="0" />
+          </label>
+          <button type="button" class="btn ghost" id="btn-history-filter-reset" data-i18n="historyFilterReset">Filtreleri sıfırla</button>
+        </div>
+        <p class="tiny muted" id="history-filter-count"></p>
         <div id="history-list" class="history-list"></div>
       </section>
 
@@ -280,6 +306,19 @@
       <img class="brand-lightbox-img" src="assets/brand-mark.png" alt="" />
     </div>
   </div>
+
+  <aside id="live-ticker" class="live-ticker" aria-live="polite">
+    <div class="live-ticker-label">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span data-i18n="tickerTitle">Canlı bant</span>
+    </div>
+    <div class="live-ticker-viewport">
+      <div class="live-ticker-track" id="live-ticker-track">
+        <span class="live-ticker-empty" data-i18n="tickerLoading">Canlı bant yükleniyor…</span>
+      </div>
+    </div>
+    <button type="button" class="live-ticker-refresh" id="btn-ticker-refresh" data-i18n-aria="tickerRefresh" aria-label="Bandı yenile">↻</button>
+  </aside>
 
   <script src="app.js"></script>
 </body>
