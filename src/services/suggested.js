@@ -266,12 +266,13 @@ async function buildSuggestedToday(keys, locale = 'tr', opts = {}) {
     bandConfig: SUGGESTED_BANDS,
     riskThresholds: RISK_THRESHOLDS,
     defaultBand: 'safe',
+    focusBands: ['safe', 'medium'],
     disclaimer: t(loc, 'disclaimer'),
     winRateNote: t(loc, 'winRateNote'),
     note:
       loc === 'tr'
-        ? 'Önerilen: o günün analizinden “oynamaya değer” kısa liste. Güvenli = modelin en güvenilir seçimleri — kaybetmez iddiası yok.'
-        : 'Suggested: optimum “worth playing” shortlist from that day’s analysis. Safe = most trustworthy by model — never “cannot lose”.',
+        ? 'Önerilen odak: Güvenli → Orta (isabet hobisi). Güvenli ≥%65; Orta ~%52–68. Kaybetmez iddiası yok.'
+        : 'Suggested focus: Safe → Medium (win-rate hobby). Safe ≥65%; Medium ~52–68%. Never “cannot lose”.',
     hardResearchNote:
       loc === 'tr'
         ? 'Zor Risk / Cesur–Uzun bahis: düşük isabet — yalnızca araştırma.'

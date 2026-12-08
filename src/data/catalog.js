@@ -20,7 +20,8 @@ const FOOTBALL_COUNTRIES = [
     name: 'Europe',
     nameTr: 'Avrupa',
     sport: 'football',
-    keyFree: false,
+    /** OpenLigaDB `ucl` is key-free; Highlightly / Odds still preferred when available. */
+    keyFree: true,
     bigEvent: true,
     leagues: [
       {
@@ -31,6 +32,7 @@ const FOOTBALL_COUNTRIES = [
         highlightlyId: 'champions-league',
         highlightlyName: 'UEFA Champions League',
         highlightlyNameAlts: ['Champions League', 'UEFA Champions League'],
+        openligaFallback: 'ucl',
         country: 'europe-football',
         stageNote: 'group-or-league-phase'
       }
@@ -372,10 +374,32 @@ function localizeLeagueName(l, locale) {
   return l.name;
 }
 
-function decorateCountries(countries, { hasHighlightly, hasPandascore, locale }) {
+/** Leagues that The Odds API can list without Highlightly. */
+const ODDS_UNLOCK_LEAGUE_IDS = new Set([
+  'uefa-ucl',
+  'eng-pl',
+  'eng-championship',
+  'esp-laliga',
+  'fra-ligue1',
+  'tur-superlig',
+  'nba',
+  'nba-east',
+  'nba-west'
+]);
+
+function countryUnlocksWithOdds(country) {
+  return (country.leagues || []).some(
+    (l) => ODDS_UNLOCK_LEAGUE_IDS.has(l.id) || Boolean(l.openligaFallback)
+  );
+}
+
+function decorateCountries(countries, { hasHighlightly, hasOddsApi, hasPandascore, locale }) {
   return countries.map((c) => {
     const needsPanda = Boolean(c.needsPandascore);
-    const unlocked = Boolean(c.keyFree || (needsPanda ? hasPandascore : hasHighlightly));
+    const oddsCanUnlock = Boolean(hasOddsApi && countryUnlocksWithOdds(c));
+    const unlocked = Boolean(
+      c.keyFree || (needsPanda ? hasPandascore : hasHighlightly || oddsCanUnlock)
+    );
     const lockReason = unlocked
       ? null
       : needsPanda
@@ -396,23 +420,32 @@ function decorateCountries(countries, { hasHighlightly, hasPandascore, locale })
       lockReason,
       lockReasonShort,
       bigEvent: Boolean(c.bigEvent),
-      leagues: c.leagues.map((l) => ({
-        id: l.id,
-        name: localizeLeagueName(l, locale),
-        provider: l.provider,
-        shortcut: l.shortcut || null,
-        highlightlyId: l.highlightlyId || null,
-        highlightlyName: l.highlightlyName || l.name,
-        highlightlyNameAlts: Array.isArray(l.highlightlyNameAlts) ? l.highlightlyNameAlts : [],
-        countryCode: l.countryCode || null,
-        openligaFallback: l.openligaFallback || null,
-        sport: l.sport || c.sport,
-        game: l.game || null,
-        filter: l.filter || null,
-        country: l.country || c.id,
-        unlocked,
-        lockReason: lockReasonShort
-      }))
+      leagues: c.leagues.map((l) => {
+        const leagueOddsUnlock = Boolean(
+          hasOddsApi && (ODDS_UNLOCK_LEAGUE_IDS.has(l.id) || l.openligaFallback)
+        );
+        const leagueUnlocked = Boolean(
+          c.keyFree ||
+            (needsPanda ? hasPandascore : hasHighlightly || leagueOddsUnlock)
+        );
+        return {
+          id: l.id,
+          name: localizeLeagueName(l, locale),
+          provider: l.provider,
+          shortcut: l.shortcut || null,
+          highlightlyId: l.highlightlyId || null,
+          highlightlyName: l.highlightlyName || l.name,
+          highlightlyNameAlts: Array.isArray(l.highlightlyNameAlts) ? l.highlightlyNameAlts : [],
+          countryCode: l.countryCode || null,
+          openligaFallback: l.openligaFallback || null,
+          sport: l.sport || c.sport,
+          game: l.game || null,
+          filter: l.filter || null,
+          country: l.country || c.id,
+          unlocked: leagueUnlocked,
+          lockReason: leagueUnlocked ? null : lockReasonShort
+        };
+      })
     };
   });
 }
@@ -426,6 +459,7 @@ function getCatalog({ hasHighlightly, hasOddsApi, hasPandascore, locale = 'tr' }
         name: loc === 'tr' ? 'Futbol' : 'Football',
         countries: decorateCountries(FOOTBALL_COUNTRIES, {
           hasHighlightly,
+          hasOddsApi,
           hasPandascore,
           locale: loc
         })
@@ -435,6 +469,7 @@ function getCatalog({ hasHighlightly, hasOddsApi, hasPandascore, locale = 'tr' }
         name: loc === 'tr' ? 'Basketbol' : 'Basketball',
         countries: decorateCountries(BASKETBALL_COUNTRIES, {
           hasHighlightly,
+          hasOddsApi,
           hasPandascore,
           locale: loc
         })
@@ -444,6 +479,7 @@ function getCatalog({ hasHighlightly, hasOddsApi, hasPandascore, locale = 'tr' }
         name: loc === 'tr' ? 'Buz Hokeyi' : 'Ice Hockey',
         countries: decorateCountries(HOCKEY_REGIONS, {
           hasHighlightly,
+          hasOddsApi,
           hasPandascore,
           locale: loc
         })
@@ -453,6 +489,7 @@ function getCatalog({ hasHighlightly, hasOddsApi, hasPandascore, locale = 'tr' }
         name: 'Esports',
         countries: decorateCountries(ESPORTS_REGIONS, {
           hasHighlightly,
+          hasOddsApi,
           hasPandascore,
           locale: loc
         })

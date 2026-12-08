@@ -88,7 +88,7 @@ const MESSAGES = {
       'Anahtarlar yalnızca bu makinedeki yerel depoda kalır. Anahtar yoksa kilitli ligler kilitli kalır — canlı skor uydurulmaz.',
     highlightlyBlurb:
       'Ücretsiz Basic: günde 100 istek. Altı futbol ülkesi + NBA/Euro basketbol için fikstür, puan durumu, form, H2H, kadrolar.',
-    oddsBlurb: 'Ücretsiz: ayda 500 kredi. Bahisçi oranları. Anahtar yoksa yalnızca model adil oranları gösterilir.',
+    oddsBlurb: 'Ücretsiz: ayda 500 kredi. Bahisçi oranları + UCL/EPL fikstür yedek. Anahtar yok/geçersizse Setup’ta uyarılır; model adil oranları kalır.',
     pandascoreBlurb:
       'Ücretsiz Fixtures planı. Counter-Strike majör / üst düzey turnuva fikstürleri. Anahtar yoksa Esports kilitli kalır.',
     pasteHighlightly: 'Highlightly API anahtarını yapıştırın',
@@ -98,11 +98,14 @@ const MESSAGES = {
     saveKeys: 'Anahtarları kaydet',
     keysSaved: 'Anahtarlar yerel olarak kaydedildi.',
     signup: 'Kayıt →',
+    oddsKeyMissing:
+      'Odds anahtarı yok veya geçersiz — https://the-odds-api.com adresinden ücretsiz anahtar alın. UCL yine OpenLigaDB / Highlightly önbelleği ile açılabilir.',
+    oddsKeyOk: 'Odds API anahtarı geçerli.',
     keyFreeBox:
-      '<strong>Anahtarsız yol:</strong> OpenLigaDB (Bundesliga) + NHL API (api-web.nhle.com) anahtarsız çalışır. Sezon/standings önbelleğe alınır.<br/><strong>Sakatlıklar:</strong> Ücretsiz sakatlık listesi yok — her analizde belirtilir.<br/><strong>Esports:</strong> CS majörleri için PandaScore jetonu gerekir (Kurulum).',
+      '<strong>Anahtarsız yol:</strong> OpenLigaDB (Bundesliga + Şampiyonlar Ligi) + NHL API anahtarsız çalışır.<br/><strong>Sakatlıklar:</strong> Ücretsiz sakatlık listesi yok — her analizde belirtilir.<br/><strong>Esports:</strong> CS majörleri için PandaScore jetonu gerekir (Kurulum).',
     lockNeedsHighlightly:
-      'Highlightly API anahtarı gerekir (Kurulum). Alman futbolu ve NHL anahtarsız çalışır.',
-    lockNeedsHighlightlyShort: 'Kilitli: bu lig için Kurulum’dan Highlightly anahtarı ekleyin.',
+      'Highlightly veya Odds API anahtarı gerekir (Kurulum). Alman futbolu, UCL (OpenLigaDB) ve NHL anahtarsız çalışır.',
+    lockNeedsHighlightlyShort: 'Kilitli: Kurulum’dan Highlightly veya Odds anahtarı ekleyin.',
     lockNeedsPandascore: 'PandaScore API jetonu gerekir (Kurulum). Canlı CS skoru uydurulmaz.',
     lockNeedsPandascoreShort: 'Kilitli: CS için Kurulum’dan PandaScore jetonu ekleyin.',
     goSetup: 'Kuruluma git',
@@ -233,7 +236,8 @@ const MESSAGES = {
       'Keys stay in local app storage on this machine. Without a key, locked leagues stay locked — live scores are never invented.',
     highlightlyBlurb:
       'Free Basic: 100 requests/day. Fixtures, standings, form, H2H, lineups for all six football countries + NBA/Euro basketball.',
-    oddsBlurb: 'Free: 500 credits/month. Bookmaker odds. Without a key, the app shows model fair odds only.',
+    oddsBlurb:
+      'Free: 500 credits/month. Bookmaker odds + UCL/EPL fixture fallback. Setup warns if missing/invalid; model fair odds remain.',
     pandascoreBlurb:
       'Free Fixtures plan. Counter-Strike major / top-tier tournament fixtures. Without a token, Esports stays locked.',
     pasteHighlightly: 'Paste Highlightly API key',
@@ -243,10 +247,14 @@ const MESSAGES = {
     saveKeys: 'Save keys',
     keysSaved: 'Keys saved locally.',
     signup: 'Sign up →',
+    oddsKeyMissing:
+      'Odds key missing or invalid — get a free key at https://the-odds-api.com. UCL can still open via OpenLigaDB / Highlightly cache.',
+    oddsKeyOk: 'Odds API key is valid.',
     keyFreeBox:
-      '<strong>Key-free path:</strong> OpenLigaDB (Bundesliga) + NHL API (api-web.nhle.com) work with no key. Season/standings are cached locally.<br/><strong>Injuries:</strong> Free injury lists are not available — the UI states this on every analysis.<br/><strong>Esports:</strong> CS majors need a PandaScore token (Setup).',
-    lockNeedsHighlightly: 'Needs a free Highlightly API key (Setup). German football and NHL work without a key.',
-    lockNeedsHighlightlyShort: 'Locked: add Highlightly key in Setup for this league.',
+      '<strong>Key-free path:</strong> OpenLigaDB (Bundesliga + Champions League) + NHL API work without a key.<br/><strong>Injuries:</strong> Free injury lists are not available — the UI states this on every analysis.<br/><strong>Esports:</strong> CS majors need a PandaScore token (Setup).',
+    lockNeedsHighlightly:
+      'Needs Highlightly or Odds API key (Setup). German football, UCL (OpenLigaDB) and NHL work without a key.',
+    lockNeedsHighlightlyShort: 'Locked: add Highlightly or Odds key in Setup.',
     lockNeedsPandascore: 'Needs a PandaScore API token (Setup). Live CS scores are never invented.',
     lockNeedsPandascoreShort: 'Locked: add PandaScore token in Setup for CS.',
     goSetup: 'Go to Setup',

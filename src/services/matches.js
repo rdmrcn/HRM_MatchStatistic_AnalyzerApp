@@ -24,6 +24,12 @@ const RATE_LIMIT_MSG =
   'Highlightly limit aşıldı — biraz bekleyin. Önbellekte maç yok / Rate limit hit — please wait. No cached fixtures.';
 const RATE_LIMIT_STALE_NOTE =
   'Highlightly limit (429) — önbellekteki fikstür gösteriliyor / showing cached fixtures';
+const MISSING_HIGHLIGHTLY_MSG =
+  'Highlightly anahtarı yok (Kurulum). / Highlightly key missing (Setup).';
+const MISSING_ODDS_MSG =
+  'Odds API anahtarı yok veya geçersiz — the-odds-api.com / Odds API key missing or invalid.';
+const NO_FIXTURES_MSG =
+  'Seçilen günde bitmemiş maç yok (kaynaklar boş döndü; uydurulmaz). / No unfinished fixtures for that day from live sources.';
 
 function isFinishedOpenLiga(match) {
   if (match.matchIsFinished === true) return true;
@@ -92,7 +98,10 @@ function resolveDay(opts = {}) {
 async function getOpenLigaToday(league, opts = {}) {
   const day = resolveDay(opts);
   const season = seasonYearForOpenLiga();
-  const shortcut = league.shortcut;
+  const shortcut = league.shortcut || league.openligaFallback;
+  if (!shortcut) {
+    return { ok: false, error: 'OpenLigaDB shortcut missing', matches: [], day };
+  }
   const seasonRes = await openLigaGet(`getmatchdata/${shortcut}/${season}`, {
     cacheKey: `oldb-season-${shortcut}-${season}`,
     maxAgeMs: 6 * 60 * 60 * 1000
@@ -357,14 +366,24 @@ async function getHighlightlyToday(league, apiKey, keys = {}, opts = {}) {
     const coolMs = highlightlyCooldownRemainingMs();
     if (coolMs > 0) {
       const stale = cachedHighlightlyResult(league, day, { allowStale: true });
-      if (stale) {
+      if (stale?.matches?.length) {
         return { ...stale, note: RATE_LIMIT_STALE_NOTE, rateLimited: true, retryAfterMs: coolMs };
       }
       const oddsFallback = await getOddsApiTodayFixtures(league, keys.oddsApi, { day });
-      if (oddsFallback?.ok) {
+      if (oddsFallback?.ok && oddsFallback.matches?.length) {
         return {
           ...oddsFallback,
           note: RATE_LIMIT_STALE_NOTE,
+          rateLimited: true,
+          retryAfterMs: coolMs
+        };
+      }
+      const openliga = await tryOpenLigaFallback(league, { day });
+      if (openliga?.ok && openliga.matches?.length) {
+        return {
+          ...openliga,
+          note:
+            'Highlightly 429 — OpenLigaDB yedek fikstür / OpenLigaDB fallback fixtures',
           rateLimited: true,
           retryAfterMs: coolMs
         };
@@ -440,25 +459,39 @@ async function getHighlightlyToday(league, apiKey, keys = {}, opts = {}) {
       const mapped = list
         .map((m) => mapHighlightlyMatch(m, league))
         .filter((m) => !m.finished);
-      return {
-        ok: true,
-        matches: mapped,
-        source: 'highlightly',
-        day,
-        query: `https://${host}${p}`,
-        rawCount: list.length
-      };
+      if (mapped.length) {
+        return {
+          ok: true,
+          matches: mapped,
+          source: 'highlightly',
+          day,
+          query: `https://${host}${p}`,
+          rawCount: list.length
+        };
+      }
+      // Successful empty day — try Odds / OpenLiga before giving up
+      lastErr = NO_FIXTURES_MSG;
+      continue;
     }
 
     if (rateLimited) {
       const stale = cachedHighlightlyResult(league, day, { allowStale: true });
-      if (stale) {
+      if (stale && stale.matches?.length) {
         return { ...stale, note: RATE_LIMIT_STALE_NOTE, rateLimited: true, retryAfterMs };
       }
       const oddsFallback = await getOddsApiTodayFixtures(league, keys.oddsApi, { day });
-      if (oddsFallback?.ok) {
+      if (oddsFallback?.ok && oddsFallback.matches?.length) {
         return {
           ...oddsFallback,
+          note: RATE_LIMIT_STALE_NOTE,
+          rateLimited: true,
+          retryAfterMs
+        };
+      }
+      const openliga = await tryOpenLigaFallback(league, { day });
+      if (openliga?.ok && openliga.matches?.length) {
+        return {
+          ...openliga,
           note: RATE_LIMIT_STALE_NOTE,
           rateLimited: true,
           retryAfterMs
@@ -473,6 +506,15 @@ async function getHighlightlyToday(league, apiKey, keys = {}, opts = {}) {
         day,
         probe: highlightlyUnlockProbeShape(league.id)
       };
+    }
+
+    const oddsFallback = await getOddsApiTodayFixtures(league, keys.oddsApi, { day });
+    if (oddsFallback?.ok && oddsFallback.matches?.length) {
+      return oddsFallback;
+    }
+    const openliga = await tryOpenLigaFallback(league, { day });
+    if (openliga?.ok && openliga.matches?.length) {
+      return openliga;
     }
 
     return {
@@ -721,13 +763,103 @@ async function getNhlUpcoming(league, withinMs) {
   return { ok: true, matches, source: 'nhlapi-upcoming', day };
 }
 
+async function tryOpenLigaFallback(league, opts = {}) {
+  const shortcut = league.openligaFallback || (league.provider === 'openligadb' ? league.shortcut : null);
+  if (!shortcut) return null;
+  return getOpenLigaToday({ ...league, shortcut }, opts);
+}
+
+/**
+ * Multi-source football fixtures for Highlightly-catalog leagues.
+ * Prefer Highlightly → Odds API → OpenLigaDB fallback → stale cache.
+ * Never invents fixtures; distinguishes missing key / rate limit / empty day.
+ */
+async function getMultiSourceFootballToday(league, keys, dayOpts) {
+  const day = dayOpts.day || resolveDay(dayOpts);
+
+  if (keys.highlightly) {
+    const hl = await getHighlightlyToday(league, keys.highlightly, keys, dayOpts);
+    if (hl?.ok && hl.matches?.length) return hl;
+    if (hl?.ok && !hl.matches?.length) {
+      /* empty day from HL — keep trying other real sources */
+    } else if (hl && !hl.ok && hl.rateLimited && hl.matches?.length) {
+      return hl;
+    } else if (hl && !hl.ok && !hl.rateLimited && hl.locked) {
+      /* treat as missing/invalid HL and continue */
+    } else if (hl?.ok === false && hl.rateLimited && !(hl.matches || []).length) {
+      // Already tried Odds/OpenLiga inside getHighlightlyToday; surface clear error
+      const odds = await getOddsApiTodayFixtures(league, keys.oddsApi, { day });
+      if (odds?.ok && odds.matches?.length) {
+        return { ...odds, rateLimited: true, note: RATE_LIMIT_STALE_NOTE };
+      }
+      const ol = await tryOpenLigaFallback(league, { day });
+      if (ol?.ok && ol.matches?.length) {
+        return { ...ol, rateLimited: true, note: RATE_LIMIT_STALE_NOTE };
+      }
+      return hl;
+    } else if (hl?.ok === false && (hl.matches || []).length) {
+      return hl;
+    }
+  }
+
+  const odds = await getOddsApiTodayFixtures(league, keys.oddsApi, { day });
+  if (odds?.ok && odds.matches?.length) return odds;
+
+  const openliga = await tryOpenLigaFallback(league, { day });
+  if (openliga?.ok && openliga.matches?.length) return openliga;
+
+  const stale = cachedHighlightlyResult(league, day, { allowStale: true });
+  if (stale?.matches?.length) {
+    return { ...stale, note: RATE_LIMIT_STALE_NOTE };
+  }
+
+  if (!keys.highlightly && !keys.oddsApi && !league.openligaFallback) {
+    return {
+      ok: false,
+      locked: true,
+      error: MISSING_HIGHLIGHTLY_MSG,
+      matches: [],
+      day,
+      probe: highlightlyUnlockProbeShape(league.id)
+    };
+  }
+
+  if (!keys.highlightly && keys.oddsApi && !oddsSportKeyForLeague(league.id) && !league.openligaFallback) {
+    return {
+      ok: false,
+      locked: true,
+      error: MISSING_HIGHLIGHTLY_MSG,
+      matches: [],
+      day,
+      probe: highlightlyUnlockProbeShape(league.id)
+    };
+  }
+
+  const bits = [];
+  if (!keys.highlightly) bits.push(MISSING_HIGHLIGHTLY_MSG);
+  if (oddsSportKeyForLeague(league.id) && !keys.oddsApi) bits.push(MISSING_ODDS_MSG);
+  if (keys.oddsApi && oddsSportKeyForLeague(league.id) && !(odds?.ok && odds.matches?.length)) {
+    bits.push(MISSING_ODDS_MSG);
+  }
+  bits.push(NO_FIXTURES_MSG);
+
+  return {
+    ok: false,
+    error: bits.join(' '),
+    matches: [],
+    day,
+    locked: !keys.highlightly && !league.openligaFallback && !oddsSportKeyForLeague(league.id),
+    probe: highlightlyUnlockProbeShape(league.id)
+  };
+}
+
 async function getTodayMatches(leagueId, keys, opts = {}) {
   const found = findLeague(leagueId);
   if (!found) return { ok: false, error: 'Unknown league', matches: [] };
   const { league } = found;
   const dayOpts = { day: resolveDay(opts), dayOffset: opts.dayOffset };
 
-  if (league.provider === 'openligadb' && league.shortcut) {
+  if (league.provider === 'openligadb' && (league.shortcut || league.openligaFallback)) {
     return getOpenLigaToday(league, dayOpts);
   }
 
@@ -739,18 +871,8 @@ async function getTodayMatches(leagueId, keys, opts = {}) {
     return getPandascoreToday(league, keys.pandascore, dayOpts);
   }
 
-  if (!keys.highlightly) {
-    return {
-      ok: false,
-      locked: true,
-      error: 'Locked: add Highlightly key in Setup for this league.',
-      matches: [],
-      day: dayOpts.day,
-      probe: highlightlyUnlockProbeShape(leagueId)
-    };
-  }
-
-  return getHighlightlyToday(league, keys.highlightly, keys, dayOpts);
+  // Highlightly-catalog leagues (incl. UCL): multi-source, never hard-lock if Odds/OpenLiga works
+  return getMultiSourceFootballToday(league, keys || {}, dayOpts);
 }
 
 function matchHasStarted(match) {

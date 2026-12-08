@@ -1,9 +1,26 @@
 const fs = require('fs');
 const path = require('path');
-const { app } = require('electron');
+const os = require('os');
+
+function resolveUserDataDir() {
+  try {
+    // eslint-disable-next-line global-require
+    const { app } = require('electron');
+    if (app && typeof app.getPath === 'function') {
+      try {
+        return app.getPath('userData');
+      } catch {
+        /* app not ready */
+      }
+    }
+  } catch {
+    /* not running under Electron */
+  }
+  return path.join(os.homedir(), 'AppData', 'Roaming', 'bet-analytics');
+}
 
 function cacheDir() {
-  const dir = path.join(app.getPath('userData'), 'cache');
+  const dir = path.join(resolveUserDataDir(), 'Cache');
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   return dir;
 }

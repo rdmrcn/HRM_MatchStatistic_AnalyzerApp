@@ -193,7 +193,8 @@ const I18N = {
       'Anahtarlar yalnızca bu makinedeki yerel depoda kalır. Anahtar yoksa kilitli ligler kilitli kalır — canlı skor uydurulmaz.',
     highlightlyBlurb:
       'Ücretsiz Basic: günde 100 istek. Altı futbol ülkesi + NBA/Euro basketbol için fikstür, puan durumu, form, H2H, kadrolar.',
-    oddsBlurb: 'Ücretsiz: ayda 500 kredi. Bahisçi oranları. Anahtar yoksa yalnızca model adil oranları gösterilir.',
+    oddsBlurb:
+      'Ücretsiz: ayda 500 kredi. Bahisçi oranları + UCL/EPL fikstür yedek. Anahtar yok/geçersizse Setup’ta uyarılır; model adil oranları kalır.',
     pandascoreBlurb:
       'Ücretsiz Fixtures planı. Counter-Strike majör / üst düzey turnuva fikstürleri. Anahtar yoksa Esports kilitli kalır.',
     pasteHighlightly: 'Highlightly API anahtarını yapıştırın',
@@ -203,8 +204,11 @@ const I18N = {
     saveKeys: 'Anahtarları kaydet',
     keysSaved: 'Anahtarlar yerel olarak kaydedildi.',
     signup: 'Kayıt →',
+    oddsKeyMissing:
+      'Odds anahtarı yok veya geçersiz — https://the-odds-api.com adresinden ücretsiz anahtar alın. UCL yine OpenLigaDB / Highlightly önbelleği ile açılabilir.',
+    oddsKeyOk: 'Odds API anahtarı geçerli.',
     keyFreeBox:
-      '<strong>Anahtarsız yol:</strong> OpenLigaDB (Bundesliga) + NHL API (api-web.nhle.com) anahtarsız çalışır.<br/><strong>Sakatlıklar:</strong> Ücretsiz sakatlık listesi yok.<br/><strong>Esports:</strong> CS majörleri için PandaScore jetonu gerekir (Kurulum).',
+      '<strong>Anahtarsız yol:</strong> OpenLigaDB (Bundesliga + Şampiyonlar Ligi) + NHL API anahtarsız çalışır.<br/><strong>Sakatlıklar:</strong> Ücretsiz sakatlık listesi yok.<br/><strong>Esports:</strong> CS majörleri için PandaScore jetonu gerekir (Kurulum).',
     goSetup: 'Kuruluma git',
     keyFreeVia: 'Anahtarsız (OpenLigaDB / NHL)',
     needsHighlightly: 'Highlightly anahtarı ister',
@@ -434,7 +438,8 @@ const I18N = {
       'Keys stay in local app storage on this machine. Without a key, locked leagues stay locked — live scores are never invented.',
     highlightlyBlurb:
       'Free Basic: 100 requests/day. Fixtures, standings, form, H2H, lineups for all six football countries + NBA/Euro basketball.',
-    oddsBlurb: 'Free: 500 credits/month. Bookmaker odds. Without a key, the app shows model fair odds only.',
+    oddsBlurb:
+      'Free: 500 credits/month. Bookmaker odds + UCL/EPL fixture fallback. Setup warns if missing/invalid; model fair odds remain.',
     pandascoreBlurb:
       'Free Fixtures plan. Counter-Strike major / top-tier tournament fixtures. Without a token, Esports stays locked.',
     pasteHighlightly: 'Paste Highlightly API key',
@@ -444,8 +449,11 @@ const I18N = {
     saveKeys: 'Save keys',
     keysSaved: 'Keys saved locally.',
     signup: 'Sign up →',
+    oddsKeyMissing:
+      'Odds key missing or invalid — get a free key at https://the-odds-api.com. UCL can still open via OpenLigaDB / Highlightly cache.',
+    oddsKeyOk: 'Odds API key is valid.',
     keyFreeBox:
-      '<strong>Key-free path:</strong> OpenLigaDB (Bundesliga) + NHL API (api-web.nhle.com) work with no key.<br/><strong>Injuries:</strong> Free injury lists are not available.<br/><strong>Esports:</strong> CS majors need a PandaScore token (Setup).',
+      '<strong>Key-free path:</strong> OpenLigaDB (Bundesliga + Champions League) + NHL API work without a key.<br/><strong>Injuries:</strong> Free injury lists are not available.<br/><strong>Esports:</strong> CS majors need a PandaScore token (Setup).',
     goSetup: 'Go to Setup',
     keyFreeVia: 'Key-free (OpenLigaDB / NHL)',
     needsHighlightly: 'Needs Highlightly key',
@@ -510,8 +518,9 @@ const state = {
   panel: 'sport',
   currentView: 'flow',
   cartClearedBanner: false,
-  /** Cart gate: null = off, 0.65 = Safe, 0.52 = Moderate */
+  /** Cart gate: null = off, 0.65 = Safe, 0.52 = Moderate/Medium */
   cartMinProb: 0.65,
+  /** Default hobby focus: Safe, with Medium as the stretch band. */
   suggestedBand: 'safe',
   /** 'band' = use band defaultThreshold; 'off' = none; else numeric string */
   suggestedThresholdMode: 'band',
@@ -627,17 +636,49 @@ async function refreshMeta() {
   state.locale = (await api.getLocale()) || 'tr';
   state.theme = (await api.getTheme()) || 'original';
   try {
-    state.appVersion = (await api.getAppVersion()) || '1.7.0';
+    state.appVersion = (await api.getAppVersion()) || '1.7.1';
   } catch {
-    state.appVersion = '1.7.0';
+    state.appVersion = '1.7.1';
   }
   state.catalog = await api.getCatalog();
   state.keys = await api.getKeys();
   state.profile = await api.getProfile();
   try {
+    const prefs = (await api.getPrefs()) || {};
+    if (prefs.suggestedBand === 'medium' || prefs.suggestedBand === 'safe') {
+      state.suggestedBand = prefs.suggestedBand;
+    } else {
+      state.suggestedBand = 'safe';
+    }
+    if (prefs.cartMinProb === null) state.cartMinProb = null;
+    else if (Number(prefs.cartMinProb) === 0.52) state.cartMinProb = 0.52;
+    else state.cartMinProb = 0.65;
+    if (Number(prefs.riskLevel) === 2) state.riskLevel = 2;
+    else state.riskLevel = 1;
+  } catch {
+    state.suggestedBand = 'safe';
+    state.cartMinProb = 0.65;
+    state.riskLevel = 1;
+  }
+  try {
     state.daySegments = (await api.getDaySegments()) || [];
   } catch {
     state.daySegments = fallbackDaySegments();
+  }
+}
+
+async function persistPrefs(partial = {}) {
+  try {
+    const next = await api.setPrefs({
+      suggestedBand: partial.suggestedBand ?? state.suggestedBand ?? 'safe',
+      cartMinProb: partial.cartMinProb !== undefined ? partial.cartMinProb : state.cartMinProb,
+      riskLevel: partial.riskLevel ?? state.riskLevel ?? 1
+    });
+    if (next?.suggestedBand) state.suggestedBand = next.suggestedBand;
+    if (next && 'cartMinProb' in next) state.cartMinProb = next.cartMinProb;
+    if (next?.riskLevel) state.riskLevel = next.riskLevel;
+  } catch {
+    /* local-only persistence best-effort */
   }
 }
 
@@ -831,7 +872,10 @@ function showView(name) {
   const t = titles[name] || [tr('brandName'), ''];
   document.getElementById('view-title').textContent = t[0];
   document.getElementById('view-sub').textContent = t[1];
-  if (name === 'setup') fillSetupForm();
+  if (name === 'setup') {
+    fillSetupForm();
+    refreshSetupKeyStatus();
+  }
   if (name === 'profile') fillProfileForm();
   if (name === 'coupon') renderCoupon();
   if (name === 'suggested') {
@@ -1084,7 +1128,8 @@ function matchStarted(m) {
 
 async function openAnalyze(match) {
   state.selectedMatch = match;
-  state.riskLevel = 1;
+  // Keep Safe (1) / Medium-Moderate (2) hobby focus; never jump to research bands.
+  if (state.riskLevel !== 1 && state.riskLevel !== 2) state.riskLevel = 1;
   showPanel('analyze');
   document.getElementById('analyze-title').textContent = `${match.home} vs ${match.away}`;
   document.getElementById('analyze-sub').textContent = `${state.league.name} · ${formatKickoff(match.kickoff)}`;
@@ -1111,6 +1156,7 @@ function renderRiskScale() {
     )}</span>`;
     btn.addEventListener('click', async () => {
       state.riskLevel = r.id;
+      if (r.id === 1 || r.id === 2) persistPrefs({ riskLevel: r.id });
       renderRiskScale();
       await runAnalysis();
     });
@@ -1393,6 +1439,8 @@ async function resetCartAndSuggestedDefaults() {
   state.suggestedBand = 'safe';
   state.suggestedThresholdMode = 'band';
   state.cartMinProb = 0.65;
+  state.riskLevel = 1;
+  await persistPrefs({ suggestedBand: 'safe', cartMinProb: 0.65, riskLevel: 1 });
   syncSuggestedThresholdSelect();
   syncCartProbFilterSelect();
 
@@ -1455,6 +1503,7 @@ function renderSuggestedSegments() {
     )}</span><span class="seg-count">${count}</span>`;
     btn.addEventListener('click', () => {
       state.suggestedBand = b.id;
+      persistPrefs({ suggestedBand: b.id === 'medium' ? 'medium' : b.id === 'safe' ? 'safe' : state.suggestedBand });
       renderSuggestedSegments();
       renderSuggestedList();
     });
@@ -2100,10 +2149,35 @@ function bindCartProbFilter() {
     if (v === 'safe') state.cartMinProb = 0.65;
     else if (v === 'moderate') state.cartMinProb = 0.52;
     else state.cartMinProb = null;
+    persistPrefs({ cartMinProb: state.cartMinProb });
   };
   sel.value = state.cartMinProb == null ? 'off' : state.cartMinProb >= 0.64 ? 'safe' : 'moderate';
   sel.addEventListener('change', sync);
   sync();
+}
+
+async function refreshSetupKeyStatus() {
+  const oddsMsg = document.getElementById('test-odds-msg');
+  if (!oddsMsg) return;
+  const hasOdds = Boolean(state.keys?.hasOddsApi || state.keys?.oddsApi);
+  if (!hasOdds) {
+    oddsMsg.textContent = tr('oddsKeyMissing');
+    oddsMsg.className = 'status-line err';
+    return;
+  }
+  try {
+    const res = await api.testOddsApi();
+    if (res?.ok) {
+      oddsMsg.textContent = res.message || tr('oddsKeyOk');
+      oddsMsg.className = 'status-line ok';
+    } else {
+      oddsMsg.textContent = res?.message || tr('oddsKeyMissing');
+      oddsMsg.className = 'status-line err';
+    }
+  } catch (e) {
+    oddsMsg.textContent = e.message || tr('oddsKeyMissing');
+    oddsMsg.className = 'status-line err';
+  }
 }
 
 function bindSetup() {
@@ -2115,6 +2189,7 @@ function bindSetup() {
     await refreshMeta();
     applyStaticI18n();
     renderCapabilities();
+    await refreshSetupKeyStatus();
     state.sport = null;
     state.country = null;
     state.league = null;

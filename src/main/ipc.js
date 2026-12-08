@@ -76,6 +76,37 @@ function registerIpc(ipcMain, store) {
 
   ipcMain.handle('app:version', () => readPackageVersion());
 
+  ipcMain.handle('prefs:get', () => {
+    const prefs = store.get('prefs') || {};
+    const band = prefs.suggestedBand === 'medium' ? 'medium' : 'safe';
+    const cartMinProb =
+      prefs.cartMinProb === null
+        ? null
+        : Number(prefs.cartMinProb) === 0.52
+          ? 0.52
+          : 0.65;
+    const riskLevel = Number(prefs.riskLevel) === 2 ? 2 : 1;
+    return { suggestedBand: band, cartMinProb, riskLevel };
+  });
+
+  ipcMain.handle('prefs:set', (_e, next = {}) => {
+    const cur = store.get('prefs') || {};
+    const suggestedBand =
+      next.suggestedBand === 'medium' || next.suggestedBand === 'safe'
+        ? next.suggestedBand
+        : cur.suggestedBand || 'safe';
+    let cartMinProb = cur.cartMinProb;
+    if (next.cartMinProb === null) cartMinProb = null;
+    else if (next.cartMinProb === 0.52 || next.cartMinProb === 'moderate') cartMinProb = 0.52;
+    else if (next.cartMinProb === 0.65 || next.cartMinProb === 'safe') cartMinProb = 0.65;
+    else if (cartMinProb !== null && cartMinProb !== 0.52) cartMinProb = 0.65;
+    const riskLevel =
+      next.riskLevel === 2 || next.riskLevel === 1 ? Number(next.riskLevel) : cur.riskLevel || 1;
+    const prefs = { suggestedBand, cartMinProb, riskLevel };
+    store.set('prefs', prefs);
+    return prefs;
+  });
+
   ipcMain.handle('days:segments', () => rollingDaySegments(getLocale(store)));
 
   ipcMain.handle('profile:get', () => store.get('profile'));

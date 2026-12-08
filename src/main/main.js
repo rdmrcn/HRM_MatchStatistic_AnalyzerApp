@@ -12,6 +12,12 @@ const store = new Store({
     history: [],
     locale: 'tr',
     theme: 'original',
+    /** Suggested / cart hobby focus — Safe (≥0.65) then Medium (~0.52–0.68). */
+    prefs: {
+      suggestedBand: 'safe',
+      cartMinProb: 0.65,
+      riskLevel: 1
+    },
     cacheMeta: {}
   }
 });

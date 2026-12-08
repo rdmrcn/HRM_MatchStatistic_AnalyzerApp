@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('api', {
   getTheme: () => ipcRenderer.invoke('theme:get'),
   setTheme: (theme) => ipcRenderer.invoke('theme:set', theme),
   getAppVersion: () => ipcRenderer.invoke('app:version'),
+  getPrefs: () => ipcRenderer.invoke('prefs:get'),
+  setPrefs: (prefs) => ipcRenderer.invoke('prefs:set', prefs),
   getDaySegments: () => ipcRenderer.invoke('days:segments'),
   getProfile: () => ipcRenderer.invoke('profile:get'),
   saveProfile: (profile) => ipcRenderer.invoke('profile:save', profile),

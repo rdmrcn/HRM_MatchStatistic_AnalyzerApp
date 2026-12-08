@@ -1,7 +1,7 @@
 {
   "name": "bet-analytics",
-  "version": "1.7.0",
-  "description": "Football, basketball, NHL hockey & CS esports bet analytics desktop app (TR/EN) — UCL, Championship, 3-day segments, themes",
+  "version": "1.7.1",
+  "description": "Football, basketball, NHL hockey & CS esports bet analytics desktop app (TR/EN) — UCL multi-source, Safe/Medium defaults",
   "main": "src/main/main.js",
   "author": "Reha Demircan",
   "license": "MIT",
@@ -35,7 +35,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.ico",
